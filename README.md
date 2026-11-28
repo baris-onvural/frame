@@ -1,5 +1,9 @@
 # Frame
 
+
+https://github.com/user-attachments/assets/82d0e186-049e-41bd-8577-e88ce52ab366
+
+
 A calm, cinematic launcher and system screensaver for Android TV / Google TV.
 
 Frame replaces the crowded tile grid with a single full-screen frame at a time: black-and-white stills develop into color when you pause on them, your apps' **Continue watching** and channels live on one reel, and idle time turns the screen into a burn-in-safe cinema mode.
