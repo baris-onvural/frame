@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <!-- Frame banner (design/assets/frame-banner.svg) -->
+    <path
+        android:fillColor="#050505"
+        android:pathData="M0,0H320V180H0Z" />
+    <!-- F-mark translated by (70, 66) -->
+    <group
+        android:translateX="70"
+        android:translateY="66">
+        <path
+            android:pathData="M1.9,46.1V1.9H29.8"
+            android:strokeColor="#F5F2EC"
+            android:strokeLineCap="butt"
+            android:strokeLineJoin="miter"
+            android:strokeWidth="3.8" />
+        <path
+            android:pathData="M1.9,22.6H20.2"
+            android:strokeColor="#F5F2EC"
+            android:strokeLineCap="butt"
+            android:strokeLineJoin="miter"
+            android:strokeWidth="3.8" />
+        <path
+            android:pathData="M33.6,46.1H46.1V33.6"
+            android:strokeColor="#F5F2EC"
+            android:strokeLineCap="butt"
+            android:strokeLineJoin="miter"
+            android:strokeWidth="3.8" />
+    </group>
+    <!-- Outlined "FRAME" (Archivo 600, wdth 125, 17px, letter-spacing 7.1, x=138, y=96.5) -->
+    <path
+        android:fillColor="#F5F2EC"
+        android:fillType="evenOdd"
+        android:pathData="M139.65,96.5V84.82H150.77V86.98H142.23V89.80H149.95V91.96H142.23V96.5Z M160.16,96.5V84.82H169.41Q170.65,84.82 171.44,85.32Q172.23,85.82 172.62,86.65Q173.01,87.47 173.01,88.48Q173.01,89.51 172.48,90.42Q171.94,91.33 170.82,91.84L173.30,96.5H170.40L168.25,92.34H162.75V96.5Z M162.75,90.19H168.70Q169.50,90.19 169.93,89.73Q170.36,89.26 170.36,88.53Q170.36,88.03 170.18,87.69Q169.99,87.34 169.61,87.16Q169.24,86.98 168.70,86.98H162.75Z M181.66,96.5 187.51,84.82H190.43L196.28,96.5H193.44L192.34,94.24H185.42L184.31,96.5Z M186.44,92.15H191.32L189.96,89.29Q189.87,89.11 189.71,88.74Q189.55,88.37 189.39,87.99Q189.23,87.61 189.10,87.33Q188.97,87.05 188.95,87.03H188.82Q188.67,87.37 188.47,87.81Q188.27,88.26 188.10,88.66Q187.92,89.07 187.80,89.31Z M205.44,96.5V84.82H209.45L212.12,90.82Q212.24,91.09 212.43,91.58Q212.63,92.06 212.84,92.60Q213.05,93.13 213.22,93.58H213.34Q213.50,93.19 213.70,92.68Q213.90,92.17 214.11,91.67Q214.31,91.18 214.45,90.86L217.12,84.82H221.04V96.5H218.46V89.36Q218.46,89.07 218.47,88.71Q218.48,88.36 218.49,88.01Q218.51,87.66 218.53,87.41H218.39Q218.31,87.66 218.17,88.02Q218.04,88.37 217.90,88.73Q217.76,89.09 217.64,89.36L214.47,96.5H211.95L208.75,89.36Q208.60,89.02 208.46,88.65Q208.31,88.29 208.20,87.96Q208.09,87.63 208.01,87.41H207.87Q207.89,87.61 207.89,87.94Q207.90,88.27 207.91,88.64Q207.92,89.00 207.92,89.36V96.5Z M231.44,96.5V84.82H243.26V86.98H234.03V89.48H242.24V91.64H234.03V94.34H243.39V96.5Z" />
+</vector>

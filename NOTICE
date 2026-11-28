@@ -1,0 +1,71 @@
+Frame — Third-Party Notices and Trademark Exclusions
+====================================================
+
+1. Frame License and Brand
+--------------------------
+The source code of Frame is licensed under the GNU General Public License v3.0
+(see LICENSE). The "Frame" name and brand mark remain the property of the
+author and are not granted under the GPL-3.0 license.
+
+2. Bundled Platform Logos (Trademarks — Excluded from GPL-3.0)
+--------------------------------------------------------------
+The streaming platform logos stored in `app/src/main/assets/platform_logos/`
+are trademarks and/or copyrighted brand marks of their respective owners.
+They are EXCLUDED from the GPL-3.0 license and are included in Frame solely
+for nominative use to identify the user's own streaming apps in the launcher.
+
+Bundled platform logos (derived from TMDB network/provider artwork; see
+`app/src/main/assets/platform_logos/manifest.json` for exact source URLs):
+
+- 5 (my5) — mp6heOEIXlXxykqInZGcDCXvMdb.png
+- AMC+ (amcplus) — hECpNxPnJowi91GQ1uAXevmk2g1.png
+- Apple TV+ (appletv) — bngHRFi794mnMq34gfVcm9nDxN1.png
+- ARD Mediathek (ard) — fc0O0mvjl8PbHgZXXY2VgPYos1Z.png
+- BBC iPlayer (bbc) — imf3gQOupRLdbwRC6FalEovuAPS.png
+- Channel 4 (ch4) — 7Ai64ZDaVbGDtm7f0QSZAKohjk4.png
+- Criterion Channel (criterion) — AscjWwkpQC23EZgRxbeOqs4KhRI.png
+- Crunchyroll (crunchyroll) — qqyXcZlJQKlRmAD1TCKV7mGLQlt.png
+- CuriosityStream (curiosity) — 1G6KT1mNzGyKdVjr4nkCp4HVt81.png
+- Disney+ (disney) — 1edZOYAfoyZyZ3rklNSiUpXX30Q.png
+- Exxen (exxen) — 4zfhGWmcU1iZzBXam02RWix54FY.png
+- HBO Max (max) — nmU0UMDJB3dRRQSTUqawzF2Od1a.png
+- Hulu (hulu) — pqUTCleNUiTLAVlelGxUgWn1ELh.png
+- ITVX (itvx) — 9NZkB99XBofL8XCBV19lKEfhAkU.png
+- Joyn (joyn) — 2OWbACUYTojW3CSzbEuPicnAabp.png
+- Kanopy (kanopy) — 8H2L7tDacC7QRD62v15R15eZEuc.png
+- MagentaTV (magenta) — mDnGXZrY5TftZ1cECvu6CmCURrm.png
+- MUBI (mubi) — ltHubSF7YTefDDE62BNlxROYnxc.png
+- Netflix (netflix) — wwemzKWzjKYJFfCeiB57q3r4Bcm.png
+- Paramount+ (paramount) — fi83B1oztoS47xxcemFdPMhIzK.png
+- PBS (pbs) — 4Fn4eQmEmJZ9YWjiIhZ6cF1QHAi.png
+- Peacock (peacock) — gIAcGTjKKr0KOHL5s4O36roJ8p7.png
+- Prime Video (prime) — w7HfLNm9CWwRmAMU58udl2L7We7.png
+- puhutv (puhutv) — fdiJf9mRgm3DGjOuM3IDC5qaU0A.png
+- RTL+ (rtlplus) — humZHNqA4DZFVXnJ0zQf4CfkAeF.png
+- Shudder (shudder) — Ap2jtXPy3QlLMi1GYLtasq7VoN3.png
+- Sky Go (skygo) — 1CN2IC17eLZZWV13X2rO4304dGG.png
+- STV Player (stv) — o5OSG8ALvwrhQLkFBPVWiIXPuWl.png
+- tabii (tabii) — fgz7CR1S4zMhND86zVwgKCOhCj4.png
+- The CW (cw) — hEpcdJ4O6eitG9ADSnDXNUrlovS.png
+- Tubi (tubi) — 8OAFRLPQ4w888UDkDtnXpdnRfEQ.png
+- TV+ (tvplus) — mODEcyhZmDSScz9UCiHvrqsSWGK.png
+- Twitch (twitch) — 2AKqhclvu2XUFgYu79YN6I1nk0d.png
+- U (uktv) — 2ZN7kr8u2vmZRJrJagu5BFP3xbD.png
+- WOW (wow) — 9kC7HmqDLGHHVaz1PzRsE9wbB8C.png
+- YouTube (youtube) — i9YpTodhXMOAYo0TZrP0UrHeunc.png
+- YouTube TV (ytv) — bwcRttyGrH1lxP36JbmXxSe48J3.png
+
+If you are a trademark holder and want a logo updated or removed, please open
+an issue on the Frame repository.
+
+3. Data & Attribution Assets
+----------------------------
+- TMDB: This product uses the TMDB API but is not endorsed or certified by
+  TMDB. The bundled TMDB logo is used strictly for attribution under the TMDB
+  API Terms of Use.
+- JustWatch: Streaming availability data is provided by JustWatch via TMDB.
+
+4. Bundled Fonts
+----------------
+- Archivo, Instrument Sans, and IBM Plex Mono are licensed under the SIL Open
+  Font License 1.1 (see `licenses/OFL-*.txt`).

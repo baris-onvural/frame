@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/vd_signature_loading_line">
+    <target
+        android:name="track"
+        android:animation="@animator/animator_loading_line_reveal" />
+    <target
+        android:name="segment"
+        android:animation="@animator/animator_loading_line_reveal" />
+    <target
+        android:name="segmentMover"
+        android:animation="@animator/animator_loading_line_slide" />
+</animated-vector>

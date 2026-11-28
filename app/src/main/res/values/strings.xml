@@ -1,0 +1,318 @@
+<resources>
+    <string name="app_name">Frame</string>
+
+    <!-- Brand & Onboarding -->
+    <string name="onboarding_brand_fps">FRAME · 24 FPS</string>
+    <string name="onboarding_slogan">Everything you watch. One frame.</string>
+    <string name="onboarding_reel_start">start</string>
+    <string name="onboarding_step1_eyebrow">01 / 02 · where you left off</string>
+    <string name="onboarding_step1_title">Where you left off,\non one screen</string>
+    <string name="onboarding_step1_body">Your apps share unfinished titles with your TV. Frame brings them together on your home screen. Your list never leaves the TV.</string>
+    <string name="onboarding_on_this_tv">On this TV</string>
+    <string name="onboarding_allow">Allow</string>
+    <string name="onboarding_not_now">Not now</string>
+    <string name="onboarding_step2_eyebrow_skipped">ready</string>
+    <string name="onboarding_step2_eyebrow">02 / 02 · ready</string>
+    <string name="onboarding_step2_title">Ready.</string>
+    <plurals name="onboarding_step2_body_granted">
+        <item quantity="one">%1$d unfinished title is waiting for you on the home screen.</item>
+        <item quantity="other">%1$d unfinished titles are waiting for you on the home screen.</item>
+    </plurals>
+    <string name="onboarding_step2_body_declined">Your home screen will start with picks. To see where you left off later, grant permission anytime in System › Settings.</string>
+    <string name="onboarding_guide_browse">Browse frames</string>
+    <string name="onboarding_guide_apps">Apps</string>
+    <string name="onboarding_guide_system">System</string>
+    <string name="onboarding_guide_hold">Hold for trailer &amp; options</string>
+    <string name="onboarding_start">Start</string>
+
+    <!-- §8.12 First-launch Setup -->
+    <string name="setup_eyebrow">Setup</string>
+    <string name="setup_welcome_title">Let\'s set things up.</string>
+    <string name="setup_welcome_body">Choose the platforms you watch and your language preferences. You can change everything later in the System menu.</string>
+    <string name="setup_start">Start</string>
+    <string name="setup_platforms_eyebrow">Platforms</string>
+    <string name="setup_platforms_title">Choose the platforms you watch.</string>
+    <string name="setup_platforms_body">Platforms available in %1$s. The ones you choose appear on the home screen.</string>
+    <string name="setup_group_global">Global</string>
+    <string name="setup_group_local">Local</string>
+    <string name="setup_installed">Installed</string>
+    <plurals name="setup_selected_count">
+        <item quantity="one">%1$d platform selected</item>
+        <item quantity="other">%1$d platforms selected</item>
+    </plurals>
+    <string name="setup_continue">Continue</string>
+    <string name="setup_finish">Finish</string>
+    <string name="setup_skip">Skip</string>
+    <string name="setup_language_eyebrow">Language</string>
+    <string name="setup_language_title">Choose your languages.</string>
+    <string name="setup_lang_row_ui">Interface</string>
+    <string name="setup_lang_row_title">Title</string>
+    <string name="setup_lang_row_logo">Logo</string>
+    <string name="setup_lang_row_summary">Summary</string>
+    <string name="setup_lang_opt_original">Original</string>
+    <string name="setup_lang_opt_global">Global</string>
+    <string name="setup_preview_info">Movie · 2023 · Comedy · Drama · 1 h 21 min</string>
+    <string name="setup_account_eyebrow">Account · optional</string>
+    <string name="setup_account_title">Keep your watch history on Trakt.</string>
+    <string name="setup_account_body">Your watchlist and progress stay with you, even on a new device.</string>
+    <plurals name="setup_trakt_connected">
+        <item quantity="one">Trakt connected · %1$d title</item>
+        <item quantity="other">Trakt connected · %1$d titles</item>
+    </plurals>
+    <string name="setup_permission_eyebrow">Permission</string>
+    <string name="setup_permission_title">Continue watching needs one permission.</string>
+    <string name="setup_permission_body">Android asks for consent before other apps\' continue-watching entries can be read. They never leave this device.</string>
+    <string name="setup_permission_allow">Allow</string>
+    <string name="setup_hold_title">Final touches</string>
+    <string name="setup_prep_progress">Preparing content</string>
+    <string name="setup_prep_ready">Content ready</string>
+    <string name="setup_loading">Loading</string>
+
+    <!-- Top Chrome & Navigation Hints -->
+    <string name="hint_system">System</string>
+    <string name="badge_offline">Offline</string>
+    <string name="reel_now_title">Now</string>
+    <string name="hint_apps">Apps</string>
+    <string name="hint_home">Home</string>
+
+    <!-- System Band -->
+    <string name="system_apps">Apps</string>
+    <string name="system_settings">Settings</string>
+    <string name="system_network">Network</string>
+    <string name="system_inputs">Inputs</string>
+    <string name="system_files">Files</string>
+    <string name="system_frame">Frame</string>
+    <string name="status_system_open_failed">Could not open %1$s</string>
+
+    <!-- System Band · About Panel (§8.7, §11.7) -->
+    <string name="about_tmdb_info">Content information and images are provided by TMDB.</string>
+    <string name="about_tmdb_disclaimer">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
+    <string name="about_justwatch">Platform data: JustWatch</string>
+    <string name="about_open_source">Open source · %1$s</string>
+    <string name="about_support">Free · Support it: %1$s</string>
+    <string name="about_version_update_available">%1$s · %2$s available</string>
+    <string name="notice_update_available">Frame %1$s is available · System › Frame › About</string>
+
+    <!-- System Band · Frame Panel (§8.7) -->
+    <string name="frame_panel_platforms">Platforms</string>
+    <string name="frame_panel_languages">Languages</string>
+    <string name="frame_panel_trakt">Trakt</string>
+    <string name="frame_panel_permission">Permission</string>
+    <string name="frame_panel_home_button">Home button</string>
+    <string name="frame_panel_hidden_apps">Hidden apps</string>
+    <string name="frame_panel_about">About</string>
+    <string name="frame_panel_platforms_summary">%1$d selected</string>
+    <string name="frame_panel_trakt_not_connected">not connected</string>
+    <string name="frame_panel_permission_not_granted">not granted</string>
+    <string name="frame_panel_home_button_not_set">not set</string>
+    <string name="frame_panel_hidden_apps_summary">%1$d hidden</string>
+    <string name="frame_panel_restore_app">restore</string>
+    <string name="accessibility_home_label">Frame (Home button)</string>
+    <string name="accessibility_home_description">Returns to Frame when you press the Home button on your remote, without disabling the TV’s stock launcher.</string>
+    <string name="frame_edit_eyebrow">Frame · %1$s</string>
+    <string name="frame_edit_done">Done</string>
+    <string name="frame_edit_disconnect">Disconnect</string>
+    <string name="notice_choose_at_least_one_platform">Choose at least one platform.</string>
+
+    <!-- Item Metadata & Durations -->
+    <string name="kind_movie">Movie</string>
+    <string name="kind_series">Series</string>
+    <string name="kind_live">Live</string>
+    <string name="kind_live_stream">Live</string>
+    <string name="kind_video">Video</string>
+    <string name="kind_trailer">Trailer</string>
+    <plurals name="season_count">
+        <item quantity="one">%1$d season</item>
+        <item quantity="other">%1$d seasons</item>
+    </plurals>
+    <string name="duration_minutes">%1$d min</string>
+    <plurals name="time_left_minutes">
+        <item quantity="one">%1$d min left</item>
+        <item quantity="other">%1$d min left</item>
+    </plurals>
+    <string name="episode_code">S%1$d · E%2$d</string>
+
+    <!-- Eyebrows & Status Tags -->
+    <string name="eyebrow_search">Search</string>
+    <string name="eyebrow_apps">Apps</string>
+    <string name="eyebrow_newly_installed">%1$s  ·  Newly installed</string>
+    <string name="eyebrow_preview_counter">%1$s  ·  Preview  ·  %2$02d / %3$02d</string>
+    <string name="eyebrow_channel_counter">%1$s  ·  %2$02d / %3$02d</string>
+    <string name="eyebrow_live">Live now</string>
+    <string name="eyebrow_continue">Continue watching</string>
+    <string name="eyebrow_watchlist">On your watchlist</string>
+    <string name="eyebrow_watched">Watched</string>
+    <string name="eyebrow_upcoming">Coming soon</string>
+    <string name="eyebrow_new">New</string>
+    <string name="eyebrow_new_season">New season</string>
+    <string name="eyebrow_trending">Trending</string>
+    <string name="eyebrow_local">Local</string>
+    <string name="eyebrow_suggested">Suggested</string>
+    <string name="eyebrow_pick">Pick</string>
+    <string name="eyebrow_in_your_apps">In your apps</string>
+    <string name="eyebrow_not_in_your_apps">Not in your apps</string>
+    <string name="cinema_category_featured">Featured</string>
+    <string name="cinema_category_popular">Popular</string>
+    <string name="cinema_category_free">Free</string>
+
+    <!-- Actions & Trailer Badge -->
+    <string name="action_watch">Watch</string>
+    <string name="action_join_live">Watch live</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_play">Play</string>
+    <string name="action_open_app">Open app</string>
+    <string name="action_install">Install</string>
+    <string name="action_open_search">Open search</string>
+    <string name="action_open_drawer">App drawer</string>
+    <string name="action_watch_trailer">Watch trailer</string>
+    <string name="trailer_badge_hold">hold · trailer</string>
+    <string name="options_badge_hold">hold · options</string>
+
+    <!-- Credits & Cast Panel (§8.2, §8.14) -->
+    <plurals name="credits_director_label">
+        <item quantity="one">Director</item>
+        <item quantity="other">Directors</item>
+    </plurals>
+    <plurals name="credits_creator_label">
+        <item quantity="one">Created by</item>
+        <item quantity="other">Created by</item>
+    </plurals>
+    <string name="credits_cast_label">Cast</string>
+    <string name="cast_panel_eyebrow">Cast and crew</string>
+    <string name="cast_role_director">Director</string>
+    <string name="cast_role_creator">Created by</string>
+    <string name="cast_role_cast">Cast</string>
+    <string name="hint_other_titles">other titles</string>
+    <string name="search_person_loading">Finding titles on your platforms…</string>
+    <string name="search_person_empty">No titles for %1$s on your platforms.</string>
+
+    <!-- Dock Cards & Empty States -->
+    <string name="dock_search_title">What do you want to watch?</string>
+    <string name="dock_search_meta_movie">Movie</string>
+    <string name="dock_search_meta_series">Series</string>
+    <string name="dock_search_meta_actor">Actor</string>
+    <string name="dock_search_meta_director">Director</string>
+    <string name="dock_search_line">Press the mic button on your remote or press OK to type. Each result shows which app streams it.</string>
+    <plurals name="dock_drawer_count">
+        <item quantity="one">%1$d more app</item>
+        <item quantity="other">%1$d more apps</item>
+    </plurals>
+    <string name="dock_drawer_line">Apps without home screen feeds live here. Hold OK in the drawer to pin one to the dock.</string>
+    <string name="dock_empty_app_line">This app isn’t sharing content with Frame yet. Press OK to open, or hold OK to reorder.</string>
+    <string name="empty_app_not_sharing">%1$s doesn’t share content with Frame.</string>
+    <string name="empty_offline_heading">No internet connection</string>
+    <string name="empty_offline_body">Your apps still work; content will appear here once you’re back online.</string>
+    <string name="action_network_settings">Network settings</string>
+
+    <!-- Remote Keys & Hint Actions -->
+    <string name="key_ok">OK</string>
+    <string name="key_ok_hold">Hold OK</string>
+    <string name="key_back">Back</string>
+    <string name="key_mic">Mic</string>
+    <string name="key_arrows_lr">← →</string>
+    <string name="hint_add">add</string>
+    <string name="hint_remove">remove</string>
+    <string name="hint_continue">continue</string>
+    <string name="hint_previous">previous</string>
+    <string name="hint_change">change</string>
+    <string name="hint_next">next</string>
+    <string name="hint_platforms">platforms</string>
+    <string name="hint_language">language</string>
+    <string name="hint_skip">skip</string>
+    <string name="hint_allow">allow</string>
+    <string name="hint_finish">finish</string>
+    <string name="hint_done">done</string>
+    <string name="hint_disconnect">disconnect</string>
+    <string name="hint_search">search</string>
+    <string name="hint_open_drawer">open app drawer</string>
+    <string name="hint_move">move</string>
+    <string name="hint_drop">drop</string>
+    <string name="hint_install">install</string>
+    <string name="hint_options">options</string>
+    <string name="hint_open">open</string>
+    <string name="hint_open_app">open app</string>
+    <string name="hint_content">content</string>
+    <string name="hint_close">close</string>
+    <string name="hint_delete">delete</string>
+    <string name="hint_open_play_store">open Google Play</string>
+    <string name="hint_type">type</string>
+    <string name="hint_results">results</string>
+    <string name="hint_voice_search">voice search</string>
+    <string name="hint_select">select</string>
+    <string name="hint_play">play</string>
+    <string name="hint_pause">pause</string>
+    <string name="hint_seek">seek</string>
+    <string name="hint_trailer">trailer</string>
+    <string name="hint_keyboard">keyboard</string>
+
+    <!-- Drawer & Context Menus -->
+    <string name="drawer_title">App drawer</string>
+    <string name="drawer_add_app">Add app</string>
+    <string name="menu_search_in_app">Search in this app</string>
+    <string name="menu_move">Move</string>
+    <string name="menu_move_to_drawer">Move to drawer</string>
+    <string name="menu_app_info">App info</string>
+    <string name="menu_remove_from_dock">Remove from dock</string>
+    <string name="menu_open_in_play_store">Open in Play Store</string>
+    <string name="menu_move_to_dock">Move to dock</string>
+    <string name="menu_hide_app">Hide</string>
+    <string name="menu_trailer">Trailer</string>
+    <string name="menu_watchlist_add">Add to watchlist</string>
+    <string name="menu_watchlist_remove">Remove from watchlist</string>
+    <string name="menu_mark_watched">Mark as watched</string>
+    <string name="menu_episode_watched">S%1$d · E%2$d watched</string>
+    <string name="menu_whole_series_watched">I watched the whole series</string>
+    <string name="menu_cast_crew">Cast and crew</string>
+
+    <!-- Search Overlay -->
+    <string name="search_title">Search</string>
+    <string name="search_scope_in">in %1$s</string>
+    <string name="search_quoted">“%1$s”</string>
+    <string name="search_placeholder">What do you want to watch?</string>
+    <string name="search_key_space">SPACE</string>
+    <string name="search_keyboard_alphabet">abcdefghijklmnopqrstuvwxyz</string>
+    <string name="search_empty_prompt">Press the mic button or start typing.</string>
+    <string name="search_empty_no_results">No results for “%1$s”.</string>
+    <string name="search_empty_sub_scoped">Only searching inside %1$s.</string>
+    <string name="search_empty_sub_default">Each result shows which app streams it.</string>
+    <string name="search_empty_sub_retry">Try another spelling or search by voice.</string>
+    <string name="search_results_in_apps_counter">In your apps · %1$02d / %2$02d</string>
+    <string name="search_results_not_in_apps_counter">Not in your apps · %1$02d / %2$02d</string>
+    <plurals name="search_summary_in_apps">
+        <item quantity="one">%1$d result in your apps</item>
+        <item quantity="other">%1$d results in your apps</item>
+    </plurals>
+    <string name="search_summary_none_in_apps">No results in your apps</string>
+    <plurals name="search_summary_elsewhere_suffix">
+        <item quantity="one">%1$s · %2$d result elsewhere</item>
+        <item quantity="other">%1$s · %2$d results elsewhere</item>
+    </plurals>
+
+    <!-- Status Toasts, Sync & Debug Labels -->
+    <string name="status_order_saved">Order saved</string>
+    <string name="notice_undo">undo</string>
+    <string name="notice_watchlist_added">Added to watchlist</string>
+    <string name="notice_watchlist_removed">Removed from watchlist</string>
+    <string name="notice_marked_watched">Marked as watched</string>
+    <string name="notice_whole_series_watched">Whole series marked watched</string>
+    <string name="notice_trakt_error">Could not update Trakt</string>
+    <string name="status_app_info_unavailable">App info: %1$s</string>
+    <string name="status_store_open_failed">Could not open store for %1$s</string>
+    <string name="notice_trailer_unavailable">Trailer unavailable</string>
+    <string name="status_app_open_failed">Could not open %1$s</string>
+    <string name="status_moved_to_dock">%1$s moved to dock</string>
+    <string name="status_app_hidden">%1$s hidden</string>
+    <string name="status_app_unhidden">%1$s restored to drawer</string>
+    <string name="status_accessibility_settings_failed">Could not open accessibility settings</string>
+    <string name="status_moved_to_drawer">%1$s moved to drawer · in the app drawer at the end of the dock</string>
+    <string name="status_hidden_from_dock">%1$s hidden from dock</string>
+    <string name="status_installed_added_to_dock">%1$s installed · added to end of dock</string>
+    <string name="status_network_settings_failed">Could not open network settings</string>
+    <string name="status_dock_logo_mode">Dock apps: %1$s</string>
+    <string name="dock_logo_mode_color_focus">Color logo (focused)</string>
+    <string name="dock_logo_mode_mono">Monochrome logo</string>
+    <string name="dock_logo_mode_text">Text</string>
+    <string name="debug_badge_zone_on">ZONE[Z]: ON</string>
+    <string name="debug_toast_type_scale">Type scale: %1$.2f× · &lt;12sp: %2$.2f×</string>
+    <string name="sync_failed_keeping_cache">Couldn’t update catalog; keeping cached items</string>
+</resources>

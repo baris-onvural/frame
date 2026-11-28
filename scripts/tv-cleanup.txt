@@ -1,0 +1,62 @@
+# Frame setup: optional TV cleanup list (read by setup-tv.sh / setup-tv.ps1).
+#
+# Line format:
+#   @group|default(Y/N)|question      -> prompt shown during setup
+#   group|package|description         -> package belonging to that group
+#
+# Rules:
+# - Packages are never uninstalled; they are only disabled for user 0 (pm disable-user).
+# - Packages not installed or already disabled on the TV are skipped (vendor-agnostic).
+# - Packages disabled by the script are recorded in "settings global frame_disabled_packages";
+#   --restore / -Restore re-enables only those packages.
+# - NEVER add: Google Play Services, Play Store, WebView, system updaters
+#   (com.tcl.ttvs, com.tcl.versionUpdateApp), HDMI and live TV
+#   (com.android.tv, com.tcl.tv, com.tcl.tvinput, com.tcl.suspension, com.mediatek.*),
+#   remote pairing (com.tcl.autopair, com.tcl.tcl_bt_rcu_service),
+#   com.tcl.guard (TCL package installer & permission guard), Settings, or SystemUI.
+
+@ads|Y|Disable ad, recommendation, and telemetry services? (TCL and Google; does not affect playback)
+ads|com.tcl.bi|TCL usage telemetry
+ads|com.tcl.overseasappshow|TCL app recommendations
+ads|com.tcl.tv.tclhome_passive|TCL home screen content recommendations
+ads|com.tcl.partnercustomizer|TCL Google TV row/tile customizer
+ads|com.tcl.channelplus|TCL ad-supported live channels
+ads|com.tcl.messagebox|TCL notification box
+ads|com.tcl.logkit|TCL log collector
+ads|com.tcl.esticker|Retail store demo mode
+ads|android.autoinstalls.config.google.gtvpai|Partner app auto-installer
+ads|com.google.android.feedback|Google feedback reporting
+
+@unused|Y|Disable unused system apps on TV? (printing, camera, SMS, manual...)
+unused|com.tcl.ocean.instructions|On-TV user manual
+unused|com.tcl.usercenter|TCL account center
+unused|com.google.android.onetimeinitializer|First-boot setup helper (already completed)
+unused|com.google.android.partnersetup|Partner initial setup (already completed)
+unused|com.google.android.syncadapters.calendar|Calendar sync
+unused|com.android.printspooler|Print spooler
+unused|com.android.dynsystem|Dynamic System Updates
+unused|com.android.camera2|Camera
+unused|com.android.messaging|SMS
+
+@screensaver|N|Disable the stock system screensaver? (~130 MB RAM; TV sleep timer keeps working)
+screensaver|com.google.android.apps.tv.dreamx|Google TV screensaver (Backdrop)
+
+@assistant|N|Disable Google Assistant? (~125 MB RAM; remote mic and voice search will stop working)
+assistant|com.google.android.katniss|Google Assistant and voice search
+
+@cast|N|Disable Chromecast receiver? (~35 MB RAM)
+cast|com.google.android.apps.mediashell|Chromecast receiver
+
+@miracast|N|Disable wireless display mirroring (Miracast)? (~28 MB RAM)
+miracast|com.tcl.miracast|TCL screen mirroring
+
+@phone-remote|N|Disable phone remote service (Google TV app)? (~23 MB RAM; physical remote unaffected)
+phone-remote|com.google.android.tv.remote.service|Phone remote service
+
+@apps|N|Disable these preinstalled apps: Play Games, Google TV Movies, YouTube Music, TCL Browser, TCL Game Bar, TalkBack?
+apps|com.google.android.play.games|Google Play Games
+apps|com.google.android.videos|Google TV Movies
+apps|com.google.android.youtube.tvmusic|YouTube Music
+apps|com.tcl.browser|TCL Browser
+apps|com.tcl.gamebar|TCL Game Bar
+apps|com.google.android.marvin.talkback|TalkBack screen reader

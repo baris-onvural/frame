@@ -1,0 +1,318 @@
+<resources>
+    <string name="app_name">Frame</string>
+
+    <!-- Brand & Onboarding -->
+    <string name="onboarding_brand_fps">FRAME · 24 FPS</string>
+    <string name="onboarding_slogan">Everything you watch. One frame.</string>
+    <string name="onboarding_reel_start">başla</string>
+    <string name="onboarding_step1_eyebrow">01 / 02 · kaldığın yer</string>
+    <string name="onboarding_step1_title">Kaldığın yer,\ntek ekranda</string>
+    <string name="onboarding_step1_body">Uygulamaların, yarım bıraktığın içerikleri televizyonla paylaşır. Frame bu listeyi okuyarak hepsini ana ekranda toplar. Liste televizyondan dışarı çıkmaz.</string>
+    <string name="onboarding_on_this_tv">Bu TV’de</string>
+    <string name="onboarding_allow">İzin ver</string>
+    <string name="onboarding_not_now">Şimdi değil</string>
+    <string name="onboarding_step2_eyebrow_skipped">hazır</string>
+    <string name="onboarding_step2_eyebrow">02 / 02 · hazır</string>
+    <string name="onboarding_step2_title">Hazır.</string>
+    <plurals name="onboarding_step2_body_granted">
+        <item quantity="one">Kaldığın %1$d içerik ana ekranda seni bekliyor.</item>
+        <item quantity="other">Kaldığın %1$d içerik ana ekranda seni bekliyor.</item>
+    </plurals>
+    <string name="onboarding_step2_body_declined">Ana ekran önerilerle başlayacak. Kaldığın yerleri de görmek istersen izni istediğin zaman Sistem › Ayarlar’dan verebilirsin.</string>
+    <string name="onboarding_guide_browse">Kareler arasında gez</string>
+    <string name="onboarding_guide_apps">Uygulamalar</string>
+    <string name="onboarding_guide_system">Sistem</string>
+    <string name="onboarding_guide_hold">Basılı tut: fragman ve seçenekler</string>
+    <string name="onboarding_start">Başla</string>
+
+    <!-- §8.12 First-launch Setup -->
+    <string name="setup_eyebrow">Kurulum</string>
+    <string name="setup_welcome_title">Birkaç tercihle başlayalım.</string>
+    <string name="setup_welcome_body">İzlediğin platformları ve dil tercihlerini seç. Tüm tercihler daha sonra Sistem menüsünden değiştirilebilir.</string>
+    <string name="setup_start">Başla</string>
+    <string name="setup_platforms_eyebrow">Platformlar</string>
+    <string name="setup_platforms_title">İzlediğin platformları seç.</string>
+    <string name="setup_platforms_body">Bölgende yayın yapan platformlar · %1$s. Seçtiklerin ana ekranda yer alır.</string>
+    <string name="setup_group_global">Global</string>
+    <string name="setup_group_local">Yerel</string>
+    <string name="setup_installed">Yüklü</string>
+    <plurals name="setup_selected_count">
+        <item quantity="one">%1$d platform seçili</item>
+        <item quantity="other">%1$d platform seçili</item>
+    </plurals>
+    <string name="setup_continue">Devam</string>
+    <string name="setup_finish">Bitir</string>
+    <string name="setup_skip">Atla</string>
+    <string name="setup_language_eyebrow">Dil</string>
+    <string name="setup_language_title">Arayüz ve içerik dilini seç.</string>
+    <string name="setup_lang_row_ui">Arayüz</string>
+    <string name="setup_lang_row_title">Başlık</string>
+    <string name="setup_lang_row_logo">Logo</string>
+    <string name="setup_lang_row_summary">Özet</string>
+    <string name="setup_lang_opt_original">Orijinal</string>
+    <string name="setup_lang_opt_global">Global</string>
+    <string name="setup_preview_info">Film · 2023 · Komedi · Dram · 1 sa 21 dk</string>
+    <string name="setup_account_eyebrow">Hesap · isteğe bağlı</string>
+    <string name="setup_account_title">İzleme geçmişini Trakt\'ta sakla.</string>
+    <string name="setup_account_body">İzleme listen ve kaldığın yerler cihaz değişse de seninle gelir.</string>
+    <plurals name="setup_trakt_connected">
+        <item quantity="one">Trakt bağlandı · %1$d içerik</item>
+        <item quantity="other">Trakt bağlandı · %1$d içerik</item>
+    </plurals>
+    <string name="setup_permission_eyebrow">İzin</string>
+    <string name="setup_permission_title">Kaldığın yerden devam edebilmen için bir izin gerekiyor.</string>
+    <string name="setup_permission_body">Android, diğer uygulamalardaki "izlemeye devam et" kayıtlarının okunması için onay ister. Bu kayıtlar cihazın dışına çıkmaz.</string>
+    <string name="setup_permission_allow">İzin ver</string>
+    <string name="setup_hold_title">Son hazırlıklar</string>
+    <string name="setup_prep_progress">İçerikler hazırlanıyor</string>
+    <string name="setup_prep_ready">İçerikler hazır</string>
+    <string name="setup_loading">Yükleniyor</string>
+
+    <!-- Top Chrome & Navigation Hints -->
+    <string name="hint_system">Sistem</string>
+    <string name="badge_offline">Çevrimdışı</string>
+    <string name="reel_now_title">Şimdi</string>
+    <string name="hint_apps">Uygulamalar</string>
+    <string name="hint_home">Ana ekran</string>
+
+    <!-- System Band -->
+    <string name="system_apps">Uygulamalar</string>
+    <string name="system_settings">Ayarlar</string>
+    <string name="system_network">Ağ</string>
+    <string name="system_inputs">Girişler</string>
+    <string name="system_files">Dosyalar</string>
+    <string name="system_frame">Frame</string>
+    <string name="status_system_open_failed">%1$s açılamadı</string>
+
+    <!-- System Band · About Panel (§8.7, §11.7) -->
+    <string name="about_tmdb_info">İçerik bilgileri ve görseller TMDB\'den alınır.</string>
+    <string name="about_tmdb_disclaimer">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
+    <string name="about_justwatch">Platform verisi: JustWatch</string>
+    <string name="about_open_source">Açık kaynak · %1$s</string>
+    <string name="about_support">Ücretsiz · Destek ol: %1$s</string>
+    <string name="about_version_update_available">%1$s · %2$s çıktı</string>
+    <string name="notice_update_available">Frame %1$s çıktı · Sistem › Frame › Hakkında</string>
+
+    <!-- System Band · Frame Panel (§8.7) -->
+    <string name="frame_panel_platforms">Platformlar</string>
+    <string name="frame_panel_languages">Diller</string>
+    <string name="frame_panel_trakt">Trakt</string>
+    <string name="frame_panel_permission">İzin</string>
+    <string name="frame_panel_home_button">Ana ekran tuşu</string>
+    <string name="frame_panel_hidden_apps">Gizli uygulamalar</string>
+    <string name="frame_panel_about">Hakkında</string>
+    <string name="frame_panel_platforms_summary">%1$d seçili</string>
+    <string name="frame_panel_trakt_not_connected">bağlı değil</string>
+    <string name="frame_panel_permission_not_granted">verilmedi</string>
+    <string name="frame_panel_home_button_not_set">ayarlanmadı</string>
+    <string name="frame_panel_hidden_apps_summary">%1$d gizli</string>
+    <string name="frame_panel_restore_app">geri getir</string>
+    <string name="accessibility_home_label">Frame (Ana ekran tuşu)</string>
+    <string name="accessibility_home_description">TV’nin kendi başlatıcısını devre dışı bırakmadan kumandadaki Ana ekran tuşuna basıldığında Frame’e döner.</string>
+    <string name="frame_edit_eyebrow">Frame · %1$s</string>
+    <string name="frame_edit_done">Bitti</string>
+    <string name="frame_edit_disconnect">Bağlantıyı kes</string>
+    <string name="notice_choose_at_least_one_platform">En az bir platform seç.</string>
+
+    <!-- Item Metadata & Durations -->
+    <string name="kind_movie">Film</string>
+    <string name="kind_series">Dizi</string>
+    <string name="kind_live">Canlı</string>
+    <string name="kind_live_stream">Canlı Yayın</string>
+    <string name="kind_video">Video</string>
+    <string name="kind_trailer">Fragman</string>
+    <plurals name="season_count">
+        <item quantity="one">%1$d sezon</item>
+        <item quantity="other">%1$d sezon</item>
+    </plurals>
+    <string name="duration_minutes">%1$d dk</string>
+    <plurals name="time_left_minutes">
+        <item quantity="one">%1$d dk kaldı</item>
+        <item quantity="other">%1$d dk kaldı</item>
+    </plurals>
+    <string name="episode_code">S%1$d · B%2$d</string>
+
+    <!-- Eyebrows & Status Tags -->
+    <string name="eyebrow_search">Ara</string>
+    <string name="eyebrow_apps">Uygulamalar</string>
+    <string name="eyebrow_newly_installed">%1$s  ·  Yeni yüklendi</string>
+    <string name="eyebrow_preview_counter">%1$s  ·  Önizleme  ·  %2$02d / %3$02d</string>
+    <string name="eyebrow_channel_counter">%1$s  ·  %2$02d / %3$02d</string>
+    <string name="eyebrow_live">Şu an canlı</string>
+    <string name="eyebrow_continue">Kaldığın yerden</string>
+    <string name="eyebrow_watchlist">İzleme listende</string>
+    <string name="eyebrow_watched">İzlendi</string>
+    <string name="eyebrow_upcoming">Yakında</string>
+    <string name="eyebrow_new">Yeni</string>
+    <string name="eyebrow_new_season">Yeni sezon</string>
+    <string name="eyebrow_trending">Trend</string>
+    <string name="eyebrow_local">Yerli</string>
+    <string name="eyebrow_suggested">Öneri</string>
+    <string name="eyebrow_pick">Öneri</string>
+    <string name="eyebrow_in_your_apps">Uygulamalarında</string>
+    <string name="eyebrow_not_in_your_apps">Hiçbir uygulamanda yok</string>
+    <string name="cinema_category_featured">Öne çıkan</string>
+    <string name="cinema_category_popular">Popüler</string>
+    <string name="cinema_category_free">Ücretsiz</string>
+
+    <!-- Actions & Trailer Badge -->
+    <string name="action_watch">İzle</string>
+    <string name="action_join_live">Yayına katıl</string>
+    <string name="action_resume">Devam et</string>
+    <string name="action_play">Oynat</string>
+    <string name="action_open_app">Uygulamayı aç</string>
+    <string name="action_install">Yükle</string>
+    <string name="action_open_search">Aramayı aç</string>
+    <string name="action_open_drawer">Uygulama çekmecesi</string>
+    <string name="action_watch_trailer">Fragman izle</string>
+    <string name="trailer_badge_hold">basılı tut · fragman</string>
+    <string name="options_badge_hold">basılı tut · seçenekler</string>
+
+    <!-- Credits & Cast Panel (§8.2, §8.14) -->
+    <plurals name="credits_director_label">
+        <item quantity="one">Yönetmen</item>
+        <item quantity="other">Yönetmenler</item>
+    </plurals>
+    <plurals name="credits_creator_label">
+        <item quantity="one">Yaratıcı</item>
+        <item quantity="other">Yaratıcılar</item>
+    </plurals>
+    <string name="credits_cast_label">Oyuncular</string>
+    <string name="cast_panel_eyebrow">Oyuncular ve ekip</string>
+    <string name="cast_role_director">Yönetmen</string>
+    <string name="cast_role_creator">Yaratıcı</string>
+    <string name="cast_role_cast">Oyuncu</string>
+    <string name="hint_other_titles">diğer işleri</string>
+    <string name="search_person_loading">Platformlarındaki içerikler aranıyor…</string>
+    <string name="search_person_empty">Platformlarında %1$s için içerik yok.</string>
+
+    <!-- Dock Cards & Empty States -->
+    <string name="dock_search_title">Ne izlemek istersin?</string>
+    <string name="dock_search_meta_movie">Film</string>
+    <string name="dock_search_meta_series">Dizi</string>
+    <string name="dock_search_meta_actor">Oyuncu</string>
+    <string name="dock_search_meta_director">Yönetmen</string>
+    <string name="dock_search_line">Kumandanın mikrofon tuşuna bas ya da OK ile yazmaya başla. Her sonuç, hangi uygulamanda izleyebileceğini gösterir.</string>
+    <plurals name="dock_drawer_count">
+        <item quantity="one">%1$d uygulama daha</item>
+        <item quantity="other">%1$d uygulama daha</item>
+    </plurals>
+    <string name="dock_drawer_line">Ana ekrana içerik getirmeyen uygulamalar burada durur. Birini dock’a almak için çekmecede OK’i basılı tut.</string>
+    <string name="dock_empty_app_line">Bu uygulama henüz Frame’e içerik paylaşmıyor. Açmak için OK’e bas; sırasını değiştirmek için OK’i basılı tut.</string>
+    <string name="empty_app_not_sharing">%1$s içeriklerini Frame’le paylaşmıyor.</string>
+    <string name="empty_offline_heading">İnternet bağlantısı yok</string>
+    <string name="empty_offline_body">Uygulamaların çalışıyor; içerikler bağlantı gelince burada olacak.</string>
+    <string name="action_network_settings">Ağ ayarları</string>
+
+    <!-- Remote Keys & Hint Actions -->
+    <string name="key_ok">OK</string>
+    <string name="key_ok_hold">OK basılı</string>
+    <string name="key_back">Geri</string>
+    <string name="key_mic">Mikrofon</string>
+    <string name="key_arrows_lr">← →</string>
+    <string name="hint_add">ekle</string>
+    <string name="hint_remove">çıkar</string>
+    <string name="hint_continue">devam</string>
+    <string name="hint_previous">önceki</string>
+    <string name="hint_change">değiştir</string>
+    <string name="hint_next">sonraki</string>
+    <string name="hint_platforms">platformlar</string>
+    <string name="hint_language">dil</string>
+    <string name="hint_skip">atla</string>
+    <string name="hint_allow">izin ver</string>
+    <string name="hint_finish">bitir</string>
+    <string name="hint_done">bitti</string>
+    <string name="hint_disconnect">bağlantıyı kes</string>
+    <string name="hint_search">ara</string>
+    <string name="hint_open_drawer">uygulama çekmecesini aç</string>
+    <string name="hint_move">taşı</string>
+    <string name="hint_drop">bırak</string>
+    <string name="hint_install">yükle</string>
+    <string name="hint_options">seçenekler</string>
+    <string name="hint_open">aç</string>
+    <string name="hint_open_app">uygulamayı aç</string>
+    <string name="hint_content">içerikler</string>
+    <string name="hint_close">kapat</string>
+    <string name="hint_delete">sil</string>
+    <string name="hint_open_play_store">Google Play’i aç</string>
+    <string name="hint_type">yaz</string>
+    <string name="hint_results">sonuçlar</string>
+    <string name="hint_voice_search">sesli ara</string>
+    <string name="hint_select">seç</string>
+    <string name="hint_play">oynat</string>
+    <string name="hint_pause">duraklat</string>
+    <string name="hint_seek">sar</string>
+    <string name="hint_trailer">fragman</string>
+    <string name="hint_keyboard">klavye</string>
+
+    <!-- Drawer & Context Menus -->
+    <string name="drawer_title">Uygulama çekmecesi</string>
+    <string name="drawer_add_app">Uygulama ekle</string>
+    <string name="menu_search_in_app">Bu uygulamada ara</string>
+    <string name="menu_move">Taşı</string>
+    <string name="menu_move_to_drawer">Çekmeceye taşı</string>
+    <string name="menu_app_info">Uygulama bilgisi</string>
+    <string name="menu_remove_from_dock">Dock’tan kaldır</string>
+    <string name="menu_open_in_play_store">Play Store’da aç</string>
+    <string name="menu_move_to_dock">Dock’a taşı</string>
+    <string name="menu_hide_app">Gizle</string>
+    <string name="menu_trailer">Fragman</string>
+    <string name="menu_watchlist_add">İzleme listesine ekle</string>
+    <string name="menu_watchlist_remove">İzleme listesinden çıkar</string>
+    <string name="menu_mark_watched">İzlendi olarak işaretle</string>
+    <string name="menu_episode_watched">S%1$d · B%2$d izlendi</string>
+    <string name="menu_whole_series_watched">Tüm diziyi izledim</string>
+    <string name="menu_cast_crew">Oyuncular ve ekip</string>
+
+    <!-- Search Overlay -->
+    <string name="search_title">Ara</string>
+    <string name="search_scope_in">%1$s içinde</string>
+    <string name="search_quoted">“%1$s”</string>
+    <string name="search_placeholder">Ne izlemek istersin?</string>
+    <string name="search_key_space">BOŞLUK</string>
+    <string name="search_keyboard_alphabet">abcçdefgğhıijklmnoöprsştuüvyz</string>
+    <string name="search_empty_prompt">Mikrofon tuşuna bas ya da yazmaya başla.</string>
+    <string name="search_empty_no_results">“%1$s” için sonuç yok.</string>
+    <string name="search_empty_sub_scoped">Yalnızca %1$s içindeki içerikler aranır.</string>
+    <string name="search_empty_sub_default">Her sonuç, hangi uygulamanda izleyebileceğini gösterir.</string>
+    <string name="search_empty_sub_retry">Farklı bir yazım dene ya da sesle ara.</string>
+    <string name="search_results_in_apps_counter">Senin uygulamalarında · %1$02d / %2$02d</string>
+    <string name="search_results_not_in_apps_counter">Hiçbir uygulamanda yok · %1$02d / %2$02d</string>
+    <plurals name="search_summary_in_apps">
+        <item quantity="one">%1$d sonuç senin uygulamalarında</item>
+        <item quantity="other">%1$d sonuç senin uygulamalarında</item>
+    </plurals>
+    <string name="search_summary_none_in_apps">Senin uygulamalarında sonuç yok</string>
+    <plurals name="search_summary_elsewhere_suffix">
+        <item quantity="one">%1$s · %2$d sonuç başka yerde</item>
+        <item quantity="other">%1$s · %2$d sonuç başka yerde</item>
+    </plurals>
+
+    <!-- Status Toasts, Sync & Debug Labels -->
+    <string name="status_order_saved">Sıralama kaydedildi</string>
+    <string name="notice_undo">geri al</string>
+    <string name="notice_watchlist_added">İzleme listesine eklendi</string>
+    <string name="notice_watchlist_removed">İzleme listesinden çıkarıldı</string>
+    <string name="notice_marked_watched">İzlendi olarak işaretlendi</string>
+    <string name="notice_whole_series_watched">Tüm dizi izlendi</string>
+    <string name="notice_trakt_error">Trakt güncellenemedi</string>
+    <string name="status_app_info_unavailable">Uygulama bilgisi: %1$s</string>
+    <string name="status_store_open_failed">%1$s için mağaza açılamadı</string>
+    <string name="notice_trailer_unavailable">Fragman oynatılamadı</string>
+    <string name="status_app_open_failed">%1$s açılamadı</string>
+    <string name="status_moved_to_dock">%1$s dock’a taşındı</string>
+    <string name="status_app_hidden">%1$s gizlendi</string>
+    <string name="status_app_unhidden">%1$s çekmeceye geri getirildi</string>
+    <string name="status_accessibility_settings_failed">Erişilebilirlik ayarları açılamadı</string>
+    <string name="status_moved_to_drawer">%1$s çekmeceye taşındı · dock’un sağ ucundaki uygulama çekmecesinde</string>
+    <string name="status_hidden_from_dock">%1$s dock’tan gizlendi</string>
+    <string name="status_installed_added_to_dock">%1$s yüklendi · dock’un sonuna eklendi</string>
+    <string name="status_network_settings_failed">Ağ ayarları açılamadı</string>
+    <string name="status_dock_logo_mode">Uygulama listesi: %1$s</string>
+    <string name="dock_logo_mode_color_focus">Renkli logo (odakta)</string>
+    <string name="dock_logo_mode_mono">Tek renk logo</string>
+    <string name="dock_logo_mode_text">Yazı</string>
+    <string name="debug_badge_zone_on">BÖLGE[Z]: AÇIK</string>
+    <string name="debug_toast_type_scale">Yazı ölçeği: %1$.2f× · &lt;12sp: %2$.2f×</string>
+    <string name="sync_failed_keeping_cache">Katalog güncellenemedi; son önbellek korunuyor</string>
+</resources>

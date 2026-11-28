@@ -1,0 +1,3835 @@
+{
+    "TR": [
+        {
+            "id": 8,
+            "priority": 1,
+            "name": "Netflix"
+        },
+        {
+            "id": 119,
+            "priority": 2,
+            "name": "Amazon Prime Video"
+        },
+        {
+            "id": 337,
+            "priority": 3,
+            "name": "Disney Plus"
+        },
+        {
+            "id": 188,
+            "priority": 4,
+            "name": "YouTube Premium"
+        },
+        {
+            "id": 2791,
+            "priority": 5,
+            "name": "JustWatch TV Beta"
+        },
+        {
+            "id": 342,
+            "priority": 6,
+            "name": "puhutv"
+        },
+        {
+            "id": 2,
+            "priority": 7,
+            "name": "Apple TV Store"
+        },
+        {
+            "id": 11,
+            "priority": 8,
+            "name": "MUBI"
+        },
+        {
+            "id": 190,
+            "priority": 9,
+            "name": "Curiosity Stream"
+        },
+        {
+            "id": 1904,
+            "priority": 10,
+            "name": "TV+"
+        },
+        {
+            "id": 475,
+            "priority": 11,
+            "name": "DOCSVILLE"
+        },
+        {
+            "id": 546,
+            "priority": 12,
+            "name": "WOW Presents Plus"
+        },
+        {
+            "id": 551,
+            "priority": 13,
+            "name": "Magellan TV"
+        },
+        {
+            "id": 554,
+            "priority": 14,
+            "name": "BroadwayHD"
+        },
+        {
+            "id": 559,
+            "priority": 15,
+            "name": "Filmzie"
+        },
+        {
+            "id": 444,
+            "priority": 16,
+            "name": "Dekkoo"
+        },
+        {
+            "id": 567,
+            "priority": 17,
+            "name": "True Story"
+        },
+        {
+            "id": 569,
+            "priority": 18,
+            "name": "DocAlliance Films"
+        },
+        {
+            "id": 315,
+            "priority": 19,
+            "name": "Hoichoi"
+        },
+        {
+            "id": 677,
+            "priority": 20,
+            "name": "Eventive"
+        },
+        {
+            "id": 692,
+            "priority": 21,
+            "name": "Cultpix"
+        },
+        {
+            "id": 1771,
+            "priority": 22,
+            "name": "Takflix"
+        },
+        {
+            "id": 1791,
+            "priority": 23,
+            "name": "Exxen"
+        },
+        {
+            "id": 309,
+            "priority": 24,
+            "name": "Sun Nxt"
+        },
+        {
+            "id": 1826,
+            "priority": 25,
+            "name": "TOD TV"
+        },
+        {
+            "id": 283,
+            "priority": 26,
+            "name": "Crunchyroll"
+        },
+        {
+            "id": 1715,
+            "priority": 27,
+            "name": "Shahid VIP"
+        },
+        {
+            "id": 2330,
+            "priority": 28,
+            "name": "Jolt Film"
+        },
+        {
+            "id": 2478,
+            "priority": 29,
+            "name": "FOUND TV"
+        },
+        {
+            "id": 1899,
+            "priority": 30,
+            "name": "HBO Max"
+        },
+        {
+            "id": 2555,
+            "priority": 31,
+            "name": "Bloodstream"
+        },
+        {
+            "id": 1833,
+            "priority": 32,
+            "name": "Tivibu"
+        },
+        {
+            "id": 2565,
+            "priority": 32,
+            "name": "MovieMe"
+        },
+        {
+            "id": 2603,
+            "priority": 33,
+            "name": "KableOne"
+        },
+        {
+            "id": 2620,
+            "priority": 34,
+            "name": "CaixaForum+"
+        },
+        {
+            "id": 2623,
+            "priority": 35,
+            "name": "Artiflix"
+        },
+        {
+            "id": 10,
+            "priority": 36,
+            "name": "Amazon Video"
+        },
+        {
+            "id": 2685,
+            "priority": 37,
+            "name": "Artify"
+        },
+        {
+            "id": 2765,
+            "priority": 38,
+            "name": "Pijama Films"
+        },
+        {
+            "id": 201,
+            "priority": 39,
+            "name": "MUBI Amazon Channel"
+        },
+        {
+            "id": 1905,
+            "priority": 40,
+            "name": "D-Smart Go"
+        },
+        {
+            "id": 2358,
+            "priority": 40,
+            "name": "Lionsgate+ Amazon Channel"
+        },
+        {
+            "id": 2141,
+            "priority": 41,
+            "name": "MGM Plus Amazon Channel"
+        },
+        {
+            "id": 693,
+            "priority": 42,
+            "name": "Turk On Video Amazon Channel"
+        },
+        {
+            "id": 2235,
+            "priority": 59,
+            "name": "tabii"
+        }
+    ],
+    "US": [
+        {
+            "id": 8,
+            "priority": 3,
+            "name": "Netflix"
+        },
+        {
+            "id": 9,
+            "priority": 6,
+            "name": "Amazon Prime Video"
+        },
+        {
+            "id": 350,
+            "priority": 7,
+            "name": "Apple TV"
+        },
+        {
+            "id": 337,
+            "priority": 8,
+            "name": "Disney Plus"
+        },
+        {
+            "id": 15,
+            "priority": 9,
+            "name": "Hulu"
+        },
+        {
+            "id": 2285,
+            "priority": 10,
+            "name": "JustWatch TV Free"
+        },
+        {
+            "id": 10,
+            "priority": 11,
+            "name": "Amazon Video"
+        },
+        {
+            "id": 2,
+            "priority": 12,
+            "name": "Apple TV Store"
+        },
+        {
+            "id": 257,
+            "priority": 13,
+            "name": "fuboTV"
+        },
+        {
+            "id": 2784,
+            "priority": 14,
+            "name": "JustWatch TV Store"
+        },
+        {
+            "id": 1825,
+            "priority": 15,
+            "name": "HBO Max Amazon Channel"
+        },
+        {
+            "id": 2785,
+            "priority": 16,
+            "name": "JustWatch TV Plus"
+        },
+        {
+            "id": 283,
+            "priority": 17,
+            "name": "Crunchyroll"
+        },
+        {
+            "id": 583,
+            "priority": 18,
+            "name": "MGM+ Amazon Channel"
+        },
+        {
+            "id": 2303,
+            "priority": 19,
+            "name": "Paramount Plus Premium"
+        },
+        {
+            "id": 2616,
+            "priority": 20,
+            "name": "Paramount Plus Essential"
+        },
+        {
+            "id": 386,
+            "priority": 21,
+            "name": "Peacock Premium"
+        },
+        {
+            "id": 2383,
+            "priority": 22,
+            "name": "Philo"
+        },
+        {
+            "id": 2736,
+            "priority": 23,
+            "name": "Brew"
+        },
+        {
+            "id": 190,
+            "priority": 24,
+            "name": "Curiosity Stream"
+        },
+        {
+            "id": 3,
+            "priority": 25,
+            "name": "Google Play Movies"
+        },
+        {
+            "id": 192,
+            "priority": 26,
+            "name": "YouTube"
+        },
+        {
+            "id": 1968,
+            "priority": 27,
+            "name": "Crunchyroll Amazon Channel"
+        },
+        {
+            "id": 1853,
+            "priority": 28,
+            "name": "Paramount Plus Apple TV channel"
+        },
+        {
+            "id": 1854,
+            "priority": 29,
+            "name": "AMC Plus Apple TV channel"
+        },
+        {
+            "id": 1852,
+            "priority": 30,
+            "name": "Britbox Apple TV channel"
+        },
+        {
+            "id": 582,
+            "priority": 31,
+            "name": "Paramount+ Amazon Channel"
+        },
+        {
+            "id": 584,
+            "priority": 32,
+            "name": "Discovery+ Amazon Channel"
+        },
+        {
+            "id": 528,
+            "priority": 33,
+            "name": "AMC+ Amazon Channel"
+        },
+        {
+            "id": 207,
+            "priority": 34,
+            "name": "The Roku Channel"
+        },
+        {
+            "id": 635,
+            "priority": 35,
+            "name": "AMC+ Roku Premium Channel"
+        },
+        {
+            "id": 526,
+            "priority": 36,
+            "name": "AMC+"
+        },
+        {
+            "id": 636,
+            "priority": 37,
+            "name": "MGM Plus Roku Premium Channel"
+        },
+        {
+            "id": 188,
+            "priority": 38,
+            "name": "YouTube Premium"
+        },
+        {
+            "id": 83,
+            "priority": 39,
+            "name": "The CW"
+        },
+        {
+            "id": 191,
+            "priority": 40,
+            "name": "Kanopy"
+        },
+        {
+            "id": 212,
+            "priority": 41,
+            "name": "Hoopla"
+        },
+        {
+            "id": 7,
+            "priority": 42,
+            "name": "Fandango At Home"
+        },
+        {
+            "id": 2528,
+            "priority": 43,
+            "name": "YouTube TV"
+        },
+        {
+            "id": 332,
+            "priority": 44,
+            "name": "Fandango at Home Free"
+        },
+        {
+            "id": 258,
+            "priority": 45,
+            "name": "Criterion Channel"
+        },
+        {
+            "id": 209,
+            "priority": 46,
+            "name": "PBS"
+        },
+        {
+            "id": 123,
+            "priority": 47,
+            "name": "FXNow"
+        },
+        {
+            "id": 2239,
+            "priority": 48,
+            "name": "FlixHouse"
+        },
+        {
+            "id": 80,
+            "priority": 49,
+            "name": "AMC"
+        },
+        {
+            "id": 309,
+            "priority": 50,
+            "name": "Sun Nxt"
+        },
+        {
+            "id": 25,
+            "priority": 52,
+            "name": "Fandor"
+        },
+        {
+            "id": 79,
+            "priority": 53,
+            "name": "NBC"
+        },
+        {
+            "id": 34,
+            "priority": 54,
+            "name": "MGM Plus"
+        },
+        {
+            "id": 211,
+            "priority": 55,
+            "name": "Freeform"
+        },
+        {
+            "id": 156,
+            "priority": 56,
+            "name": "A&E"
+        },
+        {
+            "id": 157,
+            "priority": 57,
+            "name": "Lifetime"
+        },
+        {
+            "id": 99,
+            "priority": 58,
+            "name": "Shudder"
+        },
+        {
+            "id": 87,
+            "priority": 59,
+            "name": "Acorn TV"
+        },
+        {
+            "id": 143,
+            "priority": 60,
+            "name": "Sundance Now"
+        },
+        {
+            "id": 11,
+            "priority": 61,
+            "name": "MUBI"
+        },
+        {
+            "id": 100,
+            "priority": 62,
+            "name": "GuideDoc"
+        },
+        {
+            "id": 151,
+            "priority": 63,
+            "name": "BritBox"
+        },
+        {
+            "id": 175,
+            "priority": 64,
+            "name": "Netflix Kids"
+        },
+        {
+            "id": 251,
+            "priority": 65,
+            "name": "ALLBLK"
+        },
+        {
+            "id": 268,
+            "priority": 66,
+            "name": "History Vault"
+        },
+        {
+            "id": 633,
+            "priority": 67,
+            "name": "Paramount+ Roku Premium Channel"
+        },
+        {
+            "id": 264,
+            "priority": 68,
+            "name": "MyOutdoorTV"
+        },
+        {
+            "id": 260,
+            "priority": 69,
+            "name": "WWE Network"
+        },
+        {
+            "id": 278,
+            "priority": 70,
+            "name": "Pure Flix"
+        },
+        {
+            "id": 284,
+            "priority": 71,
+            "name": "Lifetime Movie Club"
+        },
+        {
+            "id": 293,
+            "priority": 72,
+            "name": "PBS Kids Amazon Channel"
+        },
+        {
+            "id": 289,
+            "priority": 73,
+            "name": "Cinemax Amazon Channel"
+        },
+        {
+            "id": 290,
+            "priority": 74,
+            "name": "Hallmark+ Amazon Channel"
+        },
+        {
+            "id": 294,
+            "priority": 75,
+            "name": "PBS Masterpiece Amazon Channel"
+        },
+        {
+            "id": 291,
+            "priority": 76,
+            "name": "MZ Choice Amazon Channel"
+        },
+        {
+            "id": 300,
+            "priority": 77,
+            "name": "Pluto TV"
+        },
+        {
+            "id": 299,
+            "priority": 78,
+            "name": "Sling TV Orange and Blue"
+        },
+        {
+            "id": 2129,
+            "priority": 78,
+            "name": "BYUtv"
+        },
+        {
+            "id": 430,
+            "priority": 79,
+            "name": "HiDive"
+        },
+        {
+            "id": 457,
+            "priority": 80,
+            "name": "VIX"
+        },
+        {
+            "id": 455,
+            "priority": 81,
+            "name": "Night Flight Plus"
+        },
+        {
+            "id": 444,
+            "priority": 82,
+            "name": "Dekkoo"
+        },
+        {
+            "id": 446,
+            "priority": 83,
+            "name": "Retrocrush"
+        },
+        {
+            "id": 439,
+            "priority": 84,
+            "name": "Shout! Factory TV"
+        },
+        {
+            "id": 433,
+            "priority": 85,
+            "name": "OVID"
+        },
+        {
+            "id": 438,
+            "priority": 86,
+            "name": "Chai Flicks"
+        },
+        {
+            "id": 427,
+            "priority": 87,
+            "name": "Mhz Choice"
+        },
+        {
+            "id": 204,
+            "priority": 88,
+            "name": "Shudder Amazon Channel"
+        },
+        {
+            "id": 458,
+            "priority": 89,
+            "name": "Vice TV"
+        },
+        {
+            "id": 201,
+            "priority": 90,
+            "name": "MUBI Amazon Channel"
+        },
+        {
+            "id": 196,
+            "priority": 91,
+            "name": "AcornTV Amazon Channel"
+        },
+        {
+            "id": 197,
+            "priority": 92,
+            "name": "BritBox Amazon Channel"
+        },
+        {
+            "id": 1794,
+            "priority": 93,
+            "name": "Starz Amazon Channel"
+        },
+        {
+            "id": 199,
+            "priority": 94,
+            "name": "Fandor Amazon Channel"
+        },
+        {
+            "id": 202,
+            "priority": 95,
+            "name": "Screambox Amazon Channel"
+        },
+        {
+            "id": 205,
+            "priority": 96,
+            "name": "Sundance Now Amazon Channel"
+        },
+        {
+            "id": 318,
+            "priority": 97,
+            "name": "Adult Swim"
+        },
+        {
+            "id": 322,
+            "priority": 98,
+            "name": "USA Network"
+        },
+        {
+            "id": 331,
+            "priority": 99,
+            "name": "FlixFling"
+        },
+        {
+            "id": 235,
+            "priority": 100,
+            "name": "YouTube Free"
+        },
+        {
+            "id": 344,
+            "priority": 101,
+            "name": "Rakuten Viki"
+        },
+        {
+            "id": 361,
+            "priority": 102,
+            "name": "TCM"
+        },
+        {
+            "id": 365,
+            "priority": 103,
+            "name": "Bravo TV"
+        },
+        {
+            "id": 363,
+            "priority": 104,
+            "name": "TNT"
+        },
+        {
+            "id": 366,
+            "priority": 105,
+            "name": "Food Network"
+        },
+        {
+            "id": 397,
+            "priority": 106,
+            "name": "BBC America"
+        },
+        {
+            "id": 368,
+            "priority": 107,
+            "name": "IndieFlix"
+        },
+        {
+            "id": 412,
+            "priority": 108,
+            "name": "TLC"
+        },
+        {
+            "id": 2529,
+            "priority": 109,
+            "name": "Vimeo"
+        },
+        {
+            "id": 406,
+            "priority": 110,
+            "name": "HGTV"
+        },
+        {
+            "id": 408,
+            "priority": 111,
+            "name": "Investigation Discovery"
+        },
+        {
+            "id": 411,
+            "priority": 112,
+            "name": "Science Channel"
+        },
+        {
+            "id": 399,
+            "priority": 113,
+            "name": "Animal Planet"
+        },
+        {
+            "id": 403,
+            "priority": 114,
+            "name": "Discovery"
+        },
+        {
+            "id": 413,
+            "priority": 115,
+            "name": "Travel Channel"
+        },
+        {
+            "id": 417,
+            "priority": 116,
+            "name": "Here TV"
+        },
+        {
+            "id": 422,
+            "priority": 117,
+            "name": "VH1"
+        },
+        {
+            "id": 263,
+            "priority": 118,
+            "name": "DreamWorksTV Amazon Channel"
+        },
+        {
+            "id": 432,
+            "priority": 119,
+            "name": "Flix Premiere"
+        },
+        {
+            "id": 506,
+            "priority": 120,
+            "name": "TBS"
+        },
+        {
+            "id": 514,
+            "priority": 121,
+            "name": "AsianCrush"
+        },
+        {
+            "id": 475,
+            "priority": 122,
+            "name": "DOCSVILLE"
+        },
+        {
+            "id": 473,
+            "priority": 123,
+            "name": "Revry"
+        },
+        {
+            "id": 486,
+            "priority": 124,
+            "name": "Spectrum On Demand"
+        },
+        {
+            "id": 503,
+            "priority": 125,
+            "name": "Hi-YAH"
+        },
+        {
+            "id": 507,
+            "priority": 126,
+            "name": "tru TV"
+        },
+        {
+            "id": 508,
+            "priority": 127,
+            "name": "DisneyNOW"
+        },
+        {
+            "id": 509,
+            "priority": 128,
+            "name": "WeTV"
+        },
+        {
+            "id": 538,
+            "priority": 129,
+            "name": "Plex"
+        },
+        {
+            "id": 546,
+            "priority": 130,
+            "name": "WOW Presents Plus"
+        },
+        {
+            "id": 551,
+            "priority": 131,
+            "name": "Magellan TV"
+        },
+        {
+            "id": 554,
+            "priority": 132,
+            "name": "BroadwayHD"
+        },
+        {
+            "id": 555,
+            "priority": 133,
+            "name": "The Oprah Winfrey Network"
+        },
+        {
+            "id": 559,
+            "priority": 134,
+            "name": "Filmzie"
+        },
+        {
+            "id": 567,
+            "priority": 135,
+            "name": "True Story"
+        },
+        {
+            "id": 562,
+            "priority": 136,
+            "name": "MovieSaints"
+        },
+        {
+            "id": 569,
+            "priority": 138,
+            "name": "DocAlliance Films"
+        },
+        {
+            "id": 575,
+            "priority": 139,
+            "name": "OnDemandKorea"
+        },
+        {
+            "id": 315,
+            "priority": 140,
+            "name": "Hoichoi"
+        },
+        {
+            "id": 2308,
+            "priority": 141,
+            "name": "Darkroom"
+        },
+        {
+            "id": 581,
+            "priority": 142,
+            "name": "iQIYI"
+        },
+        {
+            "id": 585,
+            "priority": 143,
+            "name": "Metrograph"
+        },
+        {
+            "id": 613,
+            "priority": 144,
+            "name": "Amazon Prime Video Free with Ads"
+        },
+        {
+            "id": 638,
+            "priority": 145,
+            "name": "Public Domain Movies"
+        },
+        {
+            "id": 2411,
+            "priority": 146,
+            "name": "Eternal Family"
+        },
+        {
+            "id": 2409,
+            "priority": 147,
+            "name": "Fawesome"
+        },
+        {
+            "id": 692,
+            "priority": 148,
+            "name": "Cultpix"
+        },
+        {
+            "id": 677,
+            "priority": 149,
+            "name": "Eventive"
+        },
+        {
+            "id": 532,
+            "priority": 150,
+            "name": "aha"
+        },
+        {
+            "id": 688,
+            "priority": 151,
+            "name": "ShortsTV Amazon Channel"
+        },
+        {
+            "id": 1771,
+            "priority": 152,
+            "name": "Takflix"
+        },
+        {
+            "id": 1793,
+            "priority": 153,
+            "name": "Klassiki"
+        },
+        {
+            "id": 1796,
+            "priority": 154,
+            "name": "Netflix Standard with Ads"
+        },
+        {
+            "id": 1899,
+            "priority": 155,
+            "name": "HBO Max"
+        },
+        {
+            "id": 1811,
+            "priority": 156,
+            "name": "Cohen Media Amazon Channel"
+        },
+        {
+            "id": 1866,
+            "priority": 157,
+            "name": "ViX Premium Amazon Channel"
+        },
+        {
+            "id": 1718,
+            "priority": 158,
+            "name": "ESPN"
+        },
+        {
+            "id": 1875,
+            "priority": 158,
+            "name": "Runtime"
+        },
+        {
+            "id": 60,
+            "priority": 159,
+            "name": "Fandango"
+        },
+        {
+            "id": 520,
+            "priority": 161,
+            "name": "Discovery +"
+        },
+        {
+            "id": 1953,
+            "priority": 162,
+            "name": "Ovation TV"
+        },
+        {
+            "id": 1956,
+            "priority": 163,
+            "name": "Angel Studios"
+        },
+        {
+            "id": 1768,
+            "priority": 164,
+            "name": "ESPN Plus"
+        },
+        {
+            "id": 1957,
+            "priority": 164,
+            "name": "Cineverse"
+        },
+        {
+            "id": 2358,
+            "priority": 165,
+            "name": "Lionsgate+ Amazon Channel"
+        },
+        {
+            "id": 1960,
+            "priority": 166,
+            "name": "Midnight Pulp"
+        },
+        {
+            "id": 43,
+            "priority": 167,
+            "name": "Starz"
+        },
+        {
+            "id": 1962,
+            "priority": 168,
+            "name": "FYI Network"
+        },
+        {
+            "id": 1963,
+            "priority": 169,
+            "name": "Xumo Play"
+        },
+        {
+            "id": 1964,
+            "priority": 170,
+            "name": "National Geographic"
+        },
+        {
+            "id": 1715,
+            "priority": 172,
+            "name": "Shahid VIP"
+        },
+        {
+            "id": 1972,
+            "priority": 173,
+            "name": "myfilmfriend"
+        },
+        {
+            "id": 1976,
+            "priority": 175,
+            "name": "Outside Watch"
+        },
+        {
+            "id": 597,
+            "priority": 177,
+            "name": "Full Moon Amazon Channel"
+        },
+        {
+            "id": 1809,
+            "priority": 177,
+            "name": "Sling TV Orange"
+        },
+        {
+            "id": 1860,
+            "priority": 178,
+            "name": "Univer Video"
+        },
+        {
+            "id": 1990,
+            "priority": 179,
+            "name": "GlewedTV"
+        },
+        {
+            "id": 2030,
+            "priority": 180,
+            "name": "Toon Goggles"
+        },
+        {
+            "id": 2033,
+            "priority": 181,
+            "name": "A&E Crime Central Apple TV channel"
+        },
+        {
+            "id": 2034,
+            "priority": 182,
+            "name": "Acorn TV Apple TV channel"
+        },
+        {
+            "id": 2036,
+            "priority": 183,
+            "name": "ALLBLK Apple TV channel"
+        },
+        {
+            "id": 2045,
+            "priority": 184,
+            "name": "UP Faith & Family Apple TV channel"
+        },
+        {
+            "id": 2047,
+            "priority": 185,
+            "name": "Tastemade Apple TV channel"
+        },
+        {
+            "id": 2048,
+            "priority": 186,
+            "name": "Sundance Now Apple TV channel"
+        },
+        {
+            "id": 2049,
+            "priority": 187,
+            "name": "Shudder Apple TV channel"
+        },
+        {
+            "id": 2050,
+            "priority": 188,
+            "name": "ScreenPix Apple TV channel"
+        },
+        {
+            "id": 2044,
+            "priority": 189,
+            "name": "OUTtv Apple TV channel"
+        },
+        {
+            "id": 2055,
+            "priority": 190,
+            "name": "Lifetime Movie Club Apple TV channel"
+        },
+        {
+            "id": 2058,
+            "priority": 191,
+            "name": "Hallmark+ Apple TV channel"
+        },
+        {
+            "id": 2059,
+            "priority": 192,
+            "name": "Eros Now Select Apple TV channel"
+        },
+        {
+            "id": 2060,
+            "priority": 193,
+            "name": "CuriosityStream Apple TV channel"
+        },
+        {
+            "id": 2061,
+            "priority": 194,
+            "name": "Cinemax Apple TV channel"
+        },
+        {
+            "id": 2039,
+            "priority": 195,
+            "name": "BBC Select Apple Tv channel"
+        },
+        {
+            "id": 2042,
+            "priority": 196,
+            "name": "Carnegie Hall+ Apple TV channel"
+        },
+        {
+            "id": 2056,
+            "priority": 197,
+            "name": "IFC Films Unlimited Apple TV channel"
+        },
+        {
+            "id": 2057,
+            "priority": 198,
+            "name": "HISTORY Vault Apple TV channel"
+        },
+        {
+            "id": 2073,
+            "priority": 199,
+            "name": "HISTORY Vault Amazon Channel"
+        },
+        {
+            "id": 2071,
+            "priority": 200,
+            "name": "Carnegie Hall+ Amazon Channel"
+        },
+        {
+            "id": 2089,
+            "priority": 201,
+            "name": "Lifetime Movie Club Amazon Channel"
+        },
+        {
+            "id": 579,
+            "priority": 202,
+            "name": "Film Movement Plus"
+        },
+        {
+            "id": 2100,
+            "priority": 203,
+            "name": "Amazon Prime Video with Ads"
+        },
+        {
+            "id": 1855,
+            "priority": 204,
+            "name": "Starz Apple TV channel"
+        },
+        {
+            "id": 2078,
+            "priority": 205,
+            "name": "Troma NOW"
+        },
+        {
+            "id": 2330,
+            "priority": 206,
+            "name": "Jolt Film"
+        },
+        {
+            "id": 2135,
+            "priority": 211,
+            "name": "Kino Film Collection"
+        },
+        {
+            "id": 2174,
+            "priority": 214,
+            "name": "Strand Releasing Amazon Channel"
+        },
+        {
+            "id": 387,
+            "priority": 215,
+            "name": "Peacock Premium Plus"
+        },
+        {
+            "id": 2064,
+            "priority": 216,
+            "name": "ALLBLK Amazon channel"
+        },
+        {
+            "id": 2243,
+            "priority": 217,
+            "name": "Apple TV Amazon Channel"
+        },
+        {
+            "id": 2262,
+            "priority": 218,
+            "name": "Motorvision TV Amazon Channel"
+        },
+        {
+            "id": 2273,
+            "priority": 219,
+            "name": "Stingray Classica Amazon Channel"
+        },
+        {
+            "id": 2274,
+            "priority": 220,
+            "name": "Stingray Djazz Amazon Channel"
+        },
+        {
+            "id": 2275,
+            "priority": 221,
+            "name": "Stingray Karaoke Amazon Channel"
+        },
+        {
+            "id": 2314,
+            "priority": 222,
+            "name": "Acaciatv Amazon Channel"
+        },
+        {
+            "id": 2316,
+            "priority": 223,
+            "name": "Alchemiya Amazon Channel"
+        },
+        {
+            "id": 2317,
+            "priority": 224,
+            "name": "All warrior network Amazon Channel"
+        },
+        {
+            "id": 2318,
+            "priority": 225,
+            "name": "Amebatv Amazon Channel"
+        },
+        {
+            "id": 2320,
+            "priority": 226,
+            "name": "Aspire TV Amazon Channel"
+        },
+        {
+            "id": 2321,
+            "priority": 227,
+            "name": "BeFit Amazon Channel"
+        },
+        {
+            "id": 2322,
+            "priority": 228,
+            "name": "Best tv ever Amazon Channel"
+        },
+        {
+            "id": 2323,
+            "priority": 229,
+            "name": "Best of British Tv Amazon Channel"
+        },
+        {
+            "id": 2324,
+            "priority": 230,
+            "name": "Baeble Amazon Channel"
+        },
+        {
+            "id": 2325,
+            "priority": 231,
+            "name": "Best Westerns Ever Amazon Channel"
+        },
+        {
+            "id": 2326,
+            "priority": 232,
+            "name": "Broadway HD Amazon Channel"
+        },
+        {
+            "id": 2327,
+            "priority": 233,
+            "name": "Brown Sugar Amazon Channel"
+        },
+        {
+            "id": 287,
+            "priority": 234,
+            "name": "BFI Player Amazon Channel"
+        },
+        {
+            "id": 2366,
+            "priority": 235,
+            "name": "The Coda Collection Amazon Channel"
+        },
+        {
+            "id": 2367,
+            "priority": 236,
+            "name": "Midnight Pulp Amazon Channel"
+        },
+        {
+            "id": 2368,
+            "priority": 237,
+            "name": "Daily Burn Amazon Channel"
+        },
+        {
+            "id": 2369,
+            "priority": 238,
+            "name": "Daring Docs Amazon Channel"
+        },
+        {
+            "id": 2371,
+            "priority": 239,
+            "name": "Dekkoo Amazon Channel"
+        },
+        {
+            "id": 2376,
+            "priority": 240,
+            "name": "DocCom Amazon Channel"
+        },
+        {
+            "id": 2377,
+            "priority": 241,
+            "name": "DocuramaFilms Amazon Channel"
+        },
+        {
+            "id": 2378,
+            "priority": 242,
+            "name": "Dove Amazon Channel"
+        },
+        {
+            "id": 2379,
+            "priority": 243,
+            "name": "Dox Amazon Channel"
+        },
+        {
+            "id": 2390,
+            "priority": 244,
+            "name": "Hidive Amazon Channel"
+        },
+        {
+            "id": 2392,
+            "priority": 245,
+            "name": "Echoboom Amazon Channel"
+        },
+        {
+            "id": 2393,
+            "priority": 246,
+            "name": "Cocina ON Amazon Channel"
+        },
+        {
+            "id": 2394,
+            "priority": 247,
+            "name": "Fear Factory Amazon Channel"
+        },
+        {
+            "id": 2395,
+            "priority": 248,
+            "name": "Film Movement Plus Amazon Channel"
+        },
+        {
+            "id": 2396,
+            "priority": 249,
+            "name": "Fitfusion Amazon Channel"
+        },
+        {
+            "id": 2398,
+            "priority": 251,
+            "name": "Food Matters Amazon Channel"
+        },
+        {
+            "id": 2401,
+            "priority": 252,
+            "name": "Fuse+ Amazon Channel"
+        },
+        {
+            "id": 2403,
+            "priority": 254,
+            "name": "Hi-YAH Amazon Channel"
+        },
+        {
+            "id": 148,
+            "priority": 255,
+            "name": "ABC"
+        },
+        {
+            "id": 2404,
+            "priority": 255,
+            "name": "Indie Club Amazon Channel"
+        },
+        {
+            "id": 2405,
+            "priority": 256,
+            "name": "IndieFlix Shorts Amazon Channel"
+        },
+        {
+            "id": 2406,
+            "priority": 257,
+            "name": "Here TV  Amazon Channel"
+        },
+        {
+            "id": 602,
+            "priority": 258,
+            "name": "FILMBOX+ Now Amazon Channel"
+        },
+        {
+            "id": 1890,
+            "priority": 259,
+            "name": "Hopster Amazon Channel"
+        },
+        {
+            "id": 2164,
+            "priority": 260,
+            "name": "Gaia Amazon Channel"
+        },
+        {
+            "id": 2400,
+            "priority": 261,
+            "name": "France Channel Amazon Channel"
+        },
+        {
+            "id": 2407,
+            "priority": 262,
+            "name": "IndiePix Unlimited Amazon Channel"
+        },
+        {
+            "id": 2408,
+            "priority": 263,
+            "name": "Doki Amazon Channel"
+        },
+        {
+            "id": 2413,
+            "priority": 264,
+            "name": "Kocowa Amazon Channel"
+        },
+        {
+            "id": 2414,
+            "priority": 265,
+            "name": "Kartoon Channel Amazon Channel"
+        },
+        {
+            "id": 2415,
+            "priority": 266,
+            "name": "Kidstream Amazon Channel"
+        },
+        {
+            "id": 2417,
+            "priority": 268,
+            "name": "Magnolia Network Amazon Channel"
+        },
+        {
+            "id": 2418,
+            "priority": 269,
+            "name": "Magnolia Selects Amazon Channel"
+        },
+        {
+            "id": 2419,
+            "priority": 270,
+            "name": "Monsters and Nightmares Amazon Channel"
+        },
+        {
+            "id": 2420,
+            "priority": 271,
+            "name": "Marquee TV Amazon Channel"
+        },
+        {
+            "id": 2423,
+            "priority": 273,
+            "name": "MyOutdoor TV Amazon Channel"
+        },
+        {
+            "id": 2424,
+            "priority": 274,
+            "name": "Outside TV Features Amzon Channel"
+        },
+        {
+            "id": 2427,
+            "priority": 276,
+            "name": "Passionflix Amazon Channel"
+        },
+        {
+            "id": 2428,
+            "priority": 277,
+            "name": "Pinoy Box Office Amazon Channel"
+        },
+        {
+            "id": 2429,
+            "priority": 278,
+            "name": "PBS America Amazon Channel"
+        },
+        {
+            "id": 2430,
+            "priority": 279,
+            "name": "PBS Documentaries Amazon Channel"
+        },
+        {
+            "id": 2431,
+            "priority": 280,
+            "name": "PBS Living Amazon Channel"
+        },
+        {
+            "id": 2432,
+            "priority": 281,
+            "name": "PixL Amazon Channel"
+        },
+        {
+            "id": 2433,
+            "priority": 282,
+            "name": "Great American Pure Flix Amazon Channel"
+        },
+        {
+            "id": 2434,
+            "priority": 283,
+            "name": "REELZ+ Amazon Channel"
+        },
+        {
+            "id": 2435,
+            "priority": 284,
+            "name": "Revry Amazon Channel"
+        },
+        {
+            "id": 2436,
+            "priority": 285,
+            "name": "Ryan and Friends Plus Amazon Channel"
+        },
+        {
+            "id": 2438,
+            "priority": 286,
+            "name": "Sensical Amazon Channel"
+        },
+        {
+            "id": 2439,
+            "priority": 287,
+            "name": "ZenLIFE by Stingray Amazon Channel"
+        },
+        {
+            "id": 2442,
+            "priority": 289,
+            "name": "Demand Africa Amazon Channel"
+        },
+        {
+            "id": 2443,
+            "priority": 290,
+            "name": "The Surf Network Amazon Channel"
+        },
+        {
+            "id": 2444,
+            "priority": 291,
+            "name": "Toku Amazon Channel"
+        },
+        {
+            "id": 2445,
+            "priority": 292,
+            "name": "MovieSphere+ Amazon Channel"
+        },
+        {
+            "id": 2446,
+            "priority": 293,
+            "name": "True Royalty Amazon Channel"
+        },
+        {
+            "id": 2448,
+            "priority": 294,
+            "name": "FUEL TV+ Amazon Channel"
+        },
+        {
+            "id": 2452,
+            "priority": 298,
+            "name": "Dreamscape Kids Amazon Channel"
+        },
+        {
+            "id": 2453,
+            "priority": 299,
+            "name": "FidoTV Channel Amazon Channel"
+        },
+        {
+            "id": 2454,
+            "priority": 300,
+            "name": "Green Planet Stream Amazon Channel"
+        },
+        {
+            "id": 2459,
+            "priority": 305,
+            "name": "Watchit.Kid Amazon Channel"
+        },
+        {
+            "id": 2462,
+            "priority": 308,
+            "name": "Yoga and Fitness TV Amazon channel"
+        },
+        {
+            "id": 2464,
+            "priority": 310,
+            "name": "Young Hollywood Amazon Channel"
+        },
+        {
+            "id": 2465,
+            "priority": 311,
+            "name": "Vemox Cine Amazon Channel"
+        },
+        {
+            "id": 2466,
+            "priority": 312,
+            "name": "Warriors and Gangsters Amazon Channel"
+        },
+        {
+            "id": 2467,
+            "priority": 313,
+            "name": "Xive TV Documentaries Amazon Channel"
+        },
+        {
+            "id": 2468,
+            "priority": 314,
+            "name": "XLTV Amazon Channel"
+        },
+        {
+            "id": 2470,
+            "priority": 315,
+            "name": "Yipee Kids TV Amazon Channel"
+        },
+        {
+            "id": 2473,
+            "priority": 317,
+            "name": "Planet Earth Amazon Channel"
+        },
+        {
+            "id": 600,
+            "priority": 319,
+            "name": "Shout! Factory Amazon Channel"
+        },
+        {
+            "id": 2066,
+            "priority": 322,
+            "name": "UP Faith & Family Amazon Channel"
+        },
+        {
+            "id": 2068,
+            "priority": 323,
+            "name": "Tastemade Amazon Channel"
+        },
+        {
+            "id": 2172,
+            "priority": 324,
+            "name": "The Great Courses Amazon Channel"
+        },
+        {
+            "id": 2296,
+            "priority": 325,
+            "name": "Viaplay Amazon Channel"
+        },
+        {
+            "id": 2266,
+            "priority": 326,
+            "name": "Qello Concerts by Stingray Amazon Channel"
+        },
+        {
+            "id": 2478,
+            "priority": 327,
+            "name": "FOUND TV"
+        },
+        {
+            "id": 2480,
+            "priority": 329,
+            "name": "Gaiam TV Yoga & Fit"
+        },
+        {
+            "id": 464,
+            "priority": 330,
+            "name": "Kocowa"
+        },
+        {
+            "id": 155,
+            "priority": 331,
+            "name": "History"
+        },
+        {
+            "id": 2494,
+            "priority": 332,
+            "name": "dAnime Amazon Channel"
+        },
+        {
+            "id": 295,
+            "priority": 333,
+            "name": "RetroCrush Amazon Channel"
+        },
+        {
+            "id": 2069,
+            "priority": 334,
+            "name": "ScreenPix Amazon Channel"
+        },
+        {
+            "id": 2533,
+            "priority": 335,
+            "name": "Mometu"
+        },
+        {
+            "id": 487,
+            "priority": 336,
+            "name": "OXYGEN"
+        },
+        {
+            "id": 1746,
+            "priority": 338,
+            "name": "Hallmark TV Amazon Channel"
+        },
+        {
+            "id": 2553,
+            "priority": 339,
+            "name": "Peacock Premium Plus Amazon Channel"
+        },
+        {
+            "id": 2554,
+            "priority": 340,
+            "name": "FOX One Amazon Channel"
+        },
+        {
+            "id": 2555,
+            "priority": 341,
+            "name": "Bloodstream"
+        },
+        {
+            "id": 2545,
+            "priority": 342,
+            "name": "FOX One"
+        },
+        {
+            "id": 2565,
+            "priority": 344,
+            "name": "MovieMe"
+        },
+        {
+            "id": 73,
+            "priority": 347,
+            "name": "Tubi TV"
+        },
+        {
+            "id": 2603,
+            "priority": 348,
+            "name": "KableOne"
+        },
+        {
+            "id": 2621,
+            "priority": 349,
+            "name": "KQED"
+        },
+        {
+            "id": 2622,
+            "priority": 350,
+            "name": "Thirteen"
+        },
+        {
+            "id": 634,
+            "priority": 351,
+            "name": "Starz Roku Premium Channel"
+        },
+        {
+            "id": 2657,
+            "priority": 352,
+            "name": "WETA+"
+        },
+        {
+            "id": 2620,
+            "priority": 353,
+            "name": "CaixaForum+"
+        },
+        {
+            "id": 2667,
+            "priority": 354,
+            "name": "YOW.tv"
+        },
+        {
+            "id": 2668,
+            "priority": 355,
+            "name": "Wonder Project Amazon Channel"
+        },
+        {
+            "id": 2623,
+            "priority": 356,
+            "name": "Artiflix"
+        },
+        {
+            "id": 603,
+            "priority": 357,
+            "name": "CuriosityStream Amazon Channel"
+        },
+        {
+            "id": 2679,
+            "priority": 358,
+            "name": "Amasian TV"
+        },
+        {
+            "id": 2685,
+            "priority": 359,
+            "name": "Artify"
+        },
+        {
+            "id": 2703,
+            "priority": 360,
+            "name": "Chilling"
+        },
+        {
+            "id": 2704,
+            "priority": 361,
+            "name": "Cineverse Amazon Channel"
+        },
+        {
+            "id": 529,
+            "priority": 362,
+            "name": "ARROW"
+        },
+        {
+            "id": 2745,
+            "priority": 370,
+            "name": "Sony Pictures Core Amazon Channel"
+        },
+        {
+            "id": 2754,
+            "priority": 371,
+            "name": "Howdy Amazon Channel"
+        },
+        {
+            "id": 2765,
+            "priority": 373,
+            "name": "Pijama Films"
+        },
+        {
+            "id": 2782,
+            "priority": 375,
+            "name": "Filmtap"
+        },
+        {
+            "id": 2786,
+            "priority": 376,
+            "name": "BINGE Movies & TV"
+        },
+        {
+            "id": 604,
+            "priority": 378,
+            "name": "DocuBay Amazon Channel"
+        },
+        {
+            "id": 1707,
+            "priority": 379,
+            "name": "BluTV Amazon Channel"
+        },
+        {
+            "id": 1898,
+            "priority": 380,
+            "name": "Amazon MX Player"
+        },
+        {
+            "id": 2364,
+            "priority": 381,
+            "name": "Cinefest Amazon Channel"
+        },
+        {
+            "id": 623,
+            "priority": 382,
+            "name": "Tencent Video"
+        },
+        {
+            "id": 2796,
+            "priority": 385,
+            "name": "PBS Kids"
+        },
+        {
+            "id": 2410,
+            "priority": 386,
+            "name": "Inside Outside Amazon Channel"
+        }
+    ],
+    "GB": [
+        {
+            "id": 8,
+            "priority": 0,
+            "name": "Netflix"
+        },
+        {
+            "id": 9,
+            "priority": 2,
+            "name": "Amazon Prime Video"
+        },
+        {
+            "id": 350,
+            "priority": 3,
+            "name": "Apple TV"
+        },
+        {
+            "id": 337,
+            "priority": 4,
+            "name": "Disney Plus"
+        },
+        {
+            "id": 2285,
+            "priority": 5,
+            "name": "JustWatch TV Free"
+        },
+        {
+            "id": 2,
+            "priority": 6,
+            "name": "Apple TV Store"
+        },
+        {
+            "id": 35,
+            "priority": 7,
+            "name": "Rakuten TV"
+        },
+        {
+            "id": 283,
+            "priority": 8,
+            "name": "Crunchyroll"
+        },
+        {
+            "id": 2784,
+            "priority": 9,
+            "name": "JustWatch TV Store"
+        },
+        {
+            "id": 10,
+            "priority": 10,
+            "name": "Amazon Video"
+        },
+        {
+            "id": 531,
+            "priority": 11,
+            "name": "Paramount Plus"
+        },
+        {
+            "id": 2785,
+            "priority": 12,
+            "name": "JustWatch TV Plus"
+        },
+        {
+            "id": 73,
+            "priority": 13,
+            "name": "Tubi TV"
+        },
+        {
+            "id": 103,
+            "priority": 14,
+            "name": "Channel 4"
+        },
+        {
+            "id": 1825,
+            "priority": 15,
+            "name": "HBO Max Amazon Channel"
+        },
+        {
+            "id": 29,
+            "priority": 16,
+            "name": "Sky Go"
+        },
+        {
+            "id": 1968,
+            "priority": 17,
+            "name": "Crunchyroll Amazon Channel"
+        },
+        {
+            "id": 38,
+            "priority": 18,
+            "name": "BBC iPlayer"
+        },
+        {
+            "id": 11,
+            "priority": 19,
+            "name": "MUBI"
+        },
+        {
+            "id": 130,
+            "priority": 20,
+            "name": "Sky Store"
+        },
+        {
+            "id": 613,
+            "priority": 21,
+            "name": "Amazon Prime Video Free with Ads"
+        },
+        {
+            "id": 189,
+            "priority": 22,
+            "name": "Curzon Home Cinema"
+        },
+        {
+            "id": 224,
+            "priority": 23,
+            "name": "BFI Player"
+        },
+        {
+            "id": 41,
+            "priority": 24,
+            "name": "ITVX"
+        },
+        {
+            "id": 192,
+            "priority": 25,
+            "name": "YouTube"
+        },
+        {
+            "id": 99,
+            "priority": 26,
+            "name": "Shudder"
+        },
+        {
+            "id": 596,
+            "priority": 27,
+            "name": "Arrow Video Amazon Channel"
+        },
+        {
+            "id": 137,
+            "priority": 29,
+            "name": "UKTV Play"
+        },
+        {
+            "id": 100,
+            "priority": 30,
+            "name": "GuideDoc"
+        },
+        {
+            "id": 175,
+            "priority": 32,
+            "name": "Netflix Kids"
+        },
+        {
+            "id": 188,
+            "priority": 33,
+            "name": "YouTube Premium"
+        },
+        {
+            "id": 287,
+            "priority": 34,
+            "name": "BFI Player Amazon Channel"
+        },
+        {
+            "id": 223,
+            "priority": 35,
+            "name": "Hayu"
+        },
+        {
+            "id": 296,
+            "priority": 36,
+            "name": "Hayu Amazon Channel"
+        },
+        {
+            "id": 333,
+            "priority": 37,
+            "name": "5"
+        },
+        {
+            "id": 197,
+            "priority": 38,
+            "name": "BritBox Amazon Channel"
+        },
+        {
+            "id": 201,
+            "priority": 39,
+            "name": "MUBI Amazon Channel"
+        },
+        {
+            "id": 642,
+            "priority": 40,
+            "name": "STUDIOCANAL PRESENTS Apple TV Channel"
+        },
+        {
+            "id": 593,
+            "priority": 41,
+            "name": "STV Player"
+        },
+        {
+            "id": 190,
+            "priority": 42,
+            "name": "Curiosity Stream"
+        },
+        {
+            "id": 432,
+            "priority": 43,
+            "name": "Flix Premiere"
+        },
+        {
+            "id": 473,
+            "priority": 44,
+            "name": "Revry"
+        },
+        {
+            "id": 475,
+            "priority": 45,
+            "name": "DOCSVILLE"
+        },
+        {
+            "id": 39,
+            "priority": 46,
+            "name": "Now TV"
+        },
+        {
+            "id": 538,
+            "priority": 47,
+            "name": "Plex"
+        },
+        {
+            "id": 546,
+            "priority": 48,
+            "name": "WOW Presents Plus"
+        },
+        {
+            "id": 551,
+            "priority": 49,
+            "name": "Magellan TV"
+        },
+        {
+            "id": 554,
+            "priority": 50,
+            "name": "BroadwayHD"
+        },
+        {
+            "id": 559,
+            "priority": 51,
+            "name": "Filmzie"
+        },
+        {
+            "id": 562,
+            "priority": 52,
+            "name": "MovieSaints"
+        },
+        {
+            "id": 87,
+            "priority": 53,
+            "name": "Acorn TV"
+        },
+        {
+            "id": 196,
+            "priority": 54,
+            "name": "AcornTV Amazon Channel"
+        },
+        {
+            "id": 444,
+            "priority": 55,
+            "name": "Dekkoo"
+        },
+        {
+            "id": 567,
+            "priority": 56,
+            "name": "True Story"
+        },
+        {
+            "id": 569,
+            "priority": 57,
+            "name": "DocAlliance Films"
+        },
+        {
+            "id": 315,
+            "priority": 58,
+            "name": "Hoichoi"
+        },
+        {
+            "id": 591,
+            "priority": 59,
+            "name": "Now TV Cinema"
+        },
+        {
+            "id": 603,
+            "priority": 60,
+            "name": "CuriosityStream Amazon Channel"
+        },
+        {
+            "id": 604,
+            "priority": 61,
+            "name": "DocuBay Amazon Channel"
+        },
+        {
+            "id": 584,
+            "priority": 62,
+            "name": "Discovery+ Amazon Channel"
+        },
+        {
+            "id": 199,
+            "priority": 63,
+            "name": "Fandor Amazon Channel"
+        },
+        {
+            "id": 597,
+            "priority": 64,
+            "name": "Full Moon Amazon Channel"
+        },
+        {
+            "id": 598,
+            "priority": 65,
+            "name": "ITV Amazon Channel"
+        },
+        {
+            "id": 600,
+            "priority": 66,
+            "name": "Shout! Factory Amazon Channel"
+        },
+        {
+            "id": 204,
+            "priority": 67,
+            "name": "Shudder Amazon Channel"
+        },
+        {
+            "id": 595,
+            "priority": 68,
+            "name": "Eros Now Amazon Channel"
+        },
+        {
+            "id": 602,
+            "priority": 69,
+            "name": "FILMBOX+ Now Amazon Channel"
+        },
+        {
+            "id": 615,
+            "priority": 70,
+            "name": "W4free"
+        },
+        {
+            "id": 300,
+            "priority": 71,
+            "name": "Pluto TV"
+        },
+        {
+            "id": 677,
+            "priority": 72,
+            "name": "Eventive"
+        },
+        {
+            "id": 688,
+            "priority": 73,
+            "name": "ShortsTV Amazon Channel"
+        },
+        {
+            "id": 692,
+            "priority": 74,
+            "name": "Cultpix"
+        },
+        {
+            "id": 582,
+            "priority": 75,
+            "name": "Paramount+ Amazon Channel"
+        },
+        {
+            "id": 524,
+            "priority": 76,
+            "name": "Discovery+"
+        },
+        {
+            "id": 1744,
+            "priority": 77,
+            "name": "Icon Film Amazon Channel"
+        },
+        {
+            "id": 1745,
+            "priority": 78,
+            "name": "Curzon Amazon Channel"
+        },
+        {
+            "id": 1746,
+            "priority": 79,
+            "name": "Hallmark TV Amazon Channel"
+        },
+        {
+            "id": 1747,
+            "priority": 80,
+            "name": "Studiocanal Presents Amazon Channel"
+        },
+        {
+            "id": 205,
+            "priority": 81,
+            "name": "Sundance Now Amazon Channel"
+        },
+        {
+            "id": 1757,
+            "priority": 82,
+            "name": "Sooner Amazon Channel"
+        },
+        {
+            "id": 1771,
+            "priority": 83,
+            "name": "Takflix"
+        },
+        {
+            "id": 1793,
+            "priority": 84,
+            "name": "Klassiki"
+        },
+        {
+            "id": 309,
+            "priority": 85,
+            "name": "Sun Nxt"
+        },
+        {
+            "id": 1796,
+            "priority": 86,
+            "name": "Netflix Standard with Ads"
+        },
+        {
+            "id": 1853,
+            "priority": 87,
+            "name": "Paramount Plus Apple TV channel"
+        },
+        {
+            "id": 1875,
+            "priority": 88,
+            "name": "Runtime"
+        },
+        {
+            "id": 607,
+            "priority": 89,
+            "name": "OUTtv Amazon Channel"
+        },
+        {
+            "id": 1710,
+            "priority": 90,
+            "name": "HistoryPlay Amazon Channel"
+        },
+        {
+            "id": 1893,
+            "priority": 91,
+            "name": "Crime+ Investigation Play Amazon Channel"
+        },
+        {
+            "id": 1715,
+            "priority": 92,
+            "name": "Shahid VIP"
+        },
+        {
+            "id": 1860,
+            "priority": 93,
+            "name": "Univer Video"
+        },
+        {
+            "id": 2034,
+            "priority": 94,
+            "name": "Acorn TV Apple TV channel"
+        },
+        {
+            "id": 2047,
+            "priority": 95,
+            "name": "Tastemade Apple TV channel"
+        },
+        {
+            "id": 2060,
+            "priority": 96,
+            "name": "CuriosityStream Apple TV channel"
+        },
+        {
+            "id": 2041,
+            "priority": 97,
+            "name": "BFI Player Apple TV Channel"
+        },
+        {
+            "id": 2100,
+            "priority": 98,
+            "name": "Amazon Prime Video with Ads"
+        },
+        {
+            "id": 234,
+            "priority": 102,
+            "name": "Arte"
+        },
+        {
+            "id": 2141,
+            "priority": 104,
+            "name": "MGM Plus Amazon Channel"
+        },
+        {
+            "id": 2262,
+            "priority": 106,
+            "name": "Motorvision TV Amazon Channel"
+        },
+        {
+            "id": 2264,
+            "priority": 107,
+            "name": "Okidoki Amazon Channel"
+        },
+        {
+            "id": 2273,
+            "priority": 109,
+            "name": "Stingray Classica Amazon Channel"
+        },
+        {
+            "id": 2274,
+            "priority": 110,
+            "name": "Stingray Djazz Amazon Channel"
+        },
+        {
+            "id": 2275,
+            "priority": 111,
+            "name": "Stingray Karaoke Amazon Channel"
+        },
+        {
+            "id": 2300,
+            "priority": 113,
+            "name": "ITVX Premium"
+        },
+        {
+            "id": 2290,
+            "priority": 114,
+            "name": "H & C TV Amazon Channel"
+        },
+        {
+            "id": 2172,
+            "priority": 116,
+            "name": "The Great Courses Amazon Channel"
+        },
+        {
+            "id": 2243,
+            "priority": 118,
+            "name": "Apple TV Amazon Channel"
+        },
+        {
+            "id": 2303,
+            "priority": 119,
+            "name": "Paramount Plus Premium"
+        },
+        {
+            "id": 2304,
+            "priority": 120,
+            "name": "Paramount Plus Basic with Ads"
+        },
+        {
+            "id": 2311,
+            "priority": 121,
+            "name": "Channel 4 Plus"
+        },
+        {
+            "id": 2314,
+            "priority": 122,
+            "name": "Acaciatv Amazon Channel"
+        },
+        {
+            "id": 2316,
+            "priority": 123,
+            "name": "Alchemiya Amazon Channel"
+        },
+        {
+            "id": 2317,
+            "priority": 124,
+            "name": "All warrior network Amazon Channel"
+        },
+        {
+            "id": 2321,
+            "priority": 125,
+            "name": "BeFit Amazon Channel"
+        },
+        {
+            "id": 2323,
+            "priority": 126,
+            "name": "Best of British Tv Amazon Channel"
+        },
+        {
+            "id": 2324,
+            "priority": 127,
+            "name": "Baeble Amazon Channel"
+        },
+        {
+            "id": 2325,
+            "priority": 128,
+            "name": "Best Westerns Ever Amazon Channel"
+        },
+        {
+            "id": 2296,
+            "priority": 129,
+            "name": "Viaplay Amazon Channel"
+        },
+        {
+            "id": 2390,
+            "priority": 130,
+            "name": "Hidive Amazon Channel"
+        },
+        {
+            "id": 2392,
+            "priority": 131,
+            "name": "Echoboom Amazon Channel"
+        },
+        {
+            "id": 2164,
+            "priority": 132,
+            "name": "Gaia Amazon Channel"
+        },
+        {
+            "id": 2406,
+            "priority": 133,
+            "name": "Here TV  Amazon Channel"
+        },
+        {
+            "id": 2420,
+            "priority": 134,
+            "name": "Marquee TV Amazon Channel"
+        },
+        {
+            "id": 2426,
+            "priority": 136,
+            "name": "Panna Cooking Amazon Channel"
+        },
+        {
+            "id": 2428,
+            "priority": 137,
+            "name": "Pinoy Box Office Amazon Channel"
+        },
+        {
+            "id": 2429,
+            "priority": 138,
+            "name": "PBS America Amazon Channel"
+        },
+        {
+            "id": 2467,
+            "priority": 141,
+            "name": "Xive TV Documentaries Amazon Channel"
+        },
+        {
+            "id": 690,
+            "priority": 143,
+            "name": "Pongalo Amazon Channel"
+        },
+        {
+            "id": 689,
+            "priority": 144,
+            "name": "TVCortos Amazon Channel"
+        },
+        {
+            "id": 2066,
+            "priority": 145,
+            "name": "UP Faith & Family Amazon Channel"
+        },
+        {
+            "id": 2068,
+            "priority": 146,
+            "name": "Tastemade Amazon Channel"
+        },
+        {
+            "id": 2266,
+            "priority": 147,
+            "name": "Qello Concerts by Stingray Amazon Channel"
+        },
+        {
+            "id": 2330,
+            "priority": 148,
+            "name": "Jolt Film"
+        },
+        {
+            "id": 2478,
+            "priority": 149,
+            "name": "FOUND TV"
+        },
+        {
+            "id": 2479,
+            "priority": 151,
+            "name": "Stupid Co"
+        },
+        {
+            "id": 464,
+            "priority": 152,
+            "name": "Kocowa"
+        },
+        {
+            "id": 608,
+            "priority": 153,
+            "name": "Love Nature Amazon Channel"
+        },
+        {
+            "id": 1890,
+            "priority": 154,
+            "name": "Hopster Amazon Channel"
+        },
+        {
+            "id": 2178,
+            "priority": 155,
+            "name": "Chaupal Amazon Channel"
+        },
+        {
+            "id": 2176,
+            "priority": 156,
+            "name": "Hoichoi Amazon Channel"
+        },
+        {
+            "id": 2366,
+            "priority": 157,
+            "name": "The Coda Collection Amazon Channel"
+        },
+        {
+            "id": 2415,
+            "priority": 158,
+            "name": "Kidstream Amazon Channel"
+        },
+        {
+            "id": 2469,
+            "priority": 159,
+            "name": "Docsville Amazon Channel"
+        },
+        {
+            "id": 2555,
+            "priority": 160,
+            "name": "Bloodstream"
+        },
+        {
+            "id": 2565,
+            "priority": 162,
+            "name": "MovieMe"
+        },
+        {
+            "id": 235,
+            "priority": 163,
+            "name": "YouTube Free"
+        },
+        {
+            "id": 2603,
+            "priority": 164,
+            "name": "KableOne"
+        },
+        {
+            "id": 2620,
+            "priority": 165,
+            "name": "CaixaForum+"
+        },
+        {
+            "id": 2663,
+            "priority": 166,
+            "name": "S4C Clic"
+        },
+        {
+            "id": 2623,
+            "priority": 167,
+            "name": "Artiflix"
+        },
+        {
+            "id": 2685,
+            "priority": 169,
+            "name": "Artify"
+        },
+        {
+            "id": 2358,
+            "priority": 170,
+            "name": "Lionsgate+ Amazon Channel"
+        },
+        {
+            "id": 2709,
+            "priority": 171,
+            "name": "CJ ENM Selects Amazon Channel"
+        },
+        {
+            "id": 529,
+            "priority": 172,
+            "name": "ARROW"
+        },
+        {
+            "id": 2736,
+            "priority": 173,
+            "name": "Brew"
+        },
+        {
+            "id": 2739,
+            "priority": 174,
+            "name": "Winx Club & Friends Amazon Channel"
+        },
+        {
+            "id": 1899,
+            "priority": 175,
+            "name": "HBO Max"
+        },
+        {
+            "id": 2745,
+            "priority": 176,
+            "name": "Sony Pictures Core Amazon Channel"
+        },
+        {
+            "id": 2765,
+            "priority": 177,
+            "name": "Pijama Films"
+        },
+        {
+            "id": 2782,
+            "priority": 178,
+            "name": "Filmtap"
+        },
+        {
+            "id": 599,
+            "priority": 179,
+            "name": "Pok\u00e9mon Amazon Channel"
+        },
+        {
+            "id": 1898,
+            "priority": 180,
+            "name": "Amazon MX Player"
+        },
+        {
+            "id": 2802,
+            "priority": 182,
+            "name": "Hasbrotv Amazon Channel"
+        },
+        {
+            "id": 2803,
+            "priority": 183,
+            "name": "Channel 101 Amazon Channel"
+        },
+        {
+            "id": 693,
+            "priority": 185,
+            "name": "Turk On Video Amazon Channel"
+        },
+        {
+            "id": 2257,
+            "priority": 186,
+            "name": "Historama Amazon Channel"
+        },
+        {
+            "id": 2410,
+            "priority": 187,
+            "name": "Inside Outside Amazon Channel"
+        }
+    ],
+    "DE": [
+        {
+            "id": 8,
+            "priority": 0,
+            "name": "Netflix"
+        },
+        {
+            "id": 9,
+            "priority": 3,
+            "name": "Amazon Prime Video"
+        },
+        {
+            "id": 350,
+            "priority": 4,
+            "name": "Apple TV"
+        },
+        {
+            "id": 337,
+            "priority": 5,
+            "name": "Disney Plus"
+        },
+        {
+            "id": 2285,
+            "priority": 6,
+            "name": "JustWatch TV Free"
+        },
+        {
+            "id": 2,
+            "priority": 7,
+            "name": "Apple TV Store"
+        },
+        {
+            "id": 283,
+            "priority": 8,
+            "name": "Crunchyroll"
+        },
+        {
+            "id": 10,
+            "priority": 9,
+            "name": "Amazon Video"
+        },
+        {
+            "id": 2784,
+            "priority": 10,
+            "name": "JustWatch TV Store"
+        },
+        {
+            "id": 531,
+            "priority": 11,
+            "name": "Paramount Plus"
+        },
+        {
+            "id": 2785,
+            "priority": 12,
+            "name": "JustWatch TV Plus"
+        },
+        {
+            "id": 192,
+            "priority": 13,
+            "name": "YouTube"
+        },
+        {
+            "id": 304,
+            "priority": 14,
+            "name": "Joyn"
+        },
+        {
+            "id": 30,
+            "priority": 15,
+            "name": "WOW"
+        },
+        {
+            "id": 29,
+            "priority": 16,
+            "name": "Sky Go"
+        },
+        {
+            "id": 582,
+            "priority": 17,
+            "name": "Paramount+ Amazon Channel"
+        },
+        {
+            "id": 178,
+            "priority": 18,
+            "name": "MagentaTV"
+        },
+        {
+            "id": 613,
+            "priority": 19,
+            "name": "Amazon Prime Video Free with Ads"
+        },
+        {
+            "id": 2100,
+            "priority": 20,
+            "name": "Amazon Prime Video with Ads"
+        },
+        {
+            "id": 20,
+            "priority": 21,
+            "name": "maxdome Store"
+        },
+        {
+            "id": 2750,
+            "priority": 22,
+            "name": "RTL+"
+        },
+        {
+            "id": 130,
+            "priority": 23,
+            "name": "Sky Store"
+        },
+        {
+            "id": 2578,
+            "priority": 24,
+            "name": "RTL+ Max Amazon Channel"
+        },
+        {
+            "id": 35,
+            "priority": 25,
+            "name": "Rakuten TV"
+        },
+        {
+            "id": 133,
+            "priority": 26,
+            "name": "Videobuster"
+        },
+        {
+            "id": 188,
+            "priority": 27,
+            "name": "YouTube Premium"
+        },
+        {
+            "id": 223,
+            "priority": 28,
+            "name": "Hayu"
+        },
+        {
+            "id": 33,
+            "priority": 29,
+            "name": "Alleskino"
+        },
+        {
+            "id": 219,
+            "priority": 30,
+            "name": "ARD Mediathek"
+        },
+        {
+            "id": 11,
+            "priority": 31,
+            "name": "MUBI"
+        },
+        {
+            "id": 28,
+            "priority": 32,
+            "name": "Netzkino"
+        },
+        {
+            "id": 175,
+            "priority": 33,
+            "name": "Netflix Kids"
+        },
+        {
+            "id": 100,
+            "priority": 34,
+            "name": "GuideDoc"
+        },
+        {
+            "id": 286,
+            "priority": 35,
+            "name": "ZDF Herzkino Amazon Channel"
+        },
+        {
+            "id": 285,
+            "priority": 36,
+            "name": "BBC Player Amazon Channel"
+        },
+        {
+            "id": 201,
+            "priority": 37,
+            "name": "MUBI Amazon Channel"
+        },
+        {
+            "id": 334,
+            "priority": 39,
+            "name": "Filmtastic Amazon Channel"
+        },
+        {
+            "id": 349,
+            "priority": 40,
+            "name": "Kino on Demand"
+        },
+        {
+            "id": 344,
+            "priority": 41,
+            "name": "Rakuten Viki"
+        },
+        {
+            "id": 421,
+            "priority": 42,
+            "name": "Joyn Plus"
+        },
+        {
+            "id": 190,
+            "priority": 43,
+            "name": "Curiosity Stream"
+        },
+        {
+            "id": 479,
+            "priority": 44,
+            "name": "Home of Horror"
+        },
+        {
+            "id": 475,
+            "priority": 45,
+            "name": "DOCSVILLE"
+        },
+        {
+            "id": 480,
+            "priority": 46,
+            "name": "Filmtastic"
+        },
+        {
+            "id": 481,
+            "priority": 47,
+            "name": "ArthouseCNMA"
+        },
+        {
+            "id": 522,
+            "priority": 48,
+            "name": "Popcorntimes"
+        },
+        {
+            "id": 234,
+            "priority": 49,
+            "name": "Arte"
+        },
+        {
+            "id": 498,
+            "priority": 50,
+            "name": "South Park"
+        },
+        {
+            "id": 533,
+            "priority": 51,
+            "name": "Amazon Arthaus Channel"
+        },
+        {
+            "id": 687,
+            "priority": 52,
+            "name": "Arthouse CNMA Amazon Channel"
+        },
+        {
+            "id": 537,
+            "priority": 53,
+            "name": "ZDF"
+        },
+        {
+            "id": 538,
+            "priority": 54,
+            "name": "Plex"
+        },
+        {
+            "id": 546,
+            "priority": 55,
+            "name": "WOW Presents Plus"
+        },
+        {
+            "id": 542,
+            "priority": 56,
+            "name": "filmfriend"
+        },
+        {
+            "id": 551,
+            "priority": 57,
+            "name": "Magellan TV"
+        },
+        {
+            "id": 554,
+            "priority": 58,
+            "name": "BroadwayHD"
+        },
+        {
+            "id": 559,
+            "priority": 59,
+            "name": "Filmzie"
+        },
+        {
+            "id": 562,
+            "priority": 60,
+            "name": "MovieSaints"
+        },
+        {
+            "id": 444,
+            "priority": 61,
+            "name": "Dekkoo"
+        },
+        {
+            "id": 567,
+            "priority": 62,
+            "name": "True Story"
+        },
+        {
+            "id": 569,
+            "priority": 63,
+            "name": "DocAlliance Films"
+        },
+        {
+            "id": 315,
+            "priority": 64,
+            "name": "Hoichoi"
+        },
+        {
+            "id": 300,
+            "priority": 65,
+            "name": "Pluto TV"
+        },
+        {
+            "id": 678,
+            "priority": 66,
+            "name": "Filmlegenden Amazon Channel"
+        },
+        {
+            "id": 677,
+            "priority": 67,
+            "name": "Eventive"
+        },
+        {
+            "id": 679,
+            "priority": 68,
+            "name": "Cinema of Hearts Amazon Channel"
+        },
+        {
+            "id": 686,
+            "priority": 69,
+            "name": "Home of Horror Amazon Channel"
+        },
+        {
+            "id": 680,
+            "priority": 70,
+            "name": "Bloody Movies Amazon Channel"
+        },
+        {
+            "id": 681,
+            "priority": 71,
+            "name": "Film Total Amazon Channel"
+        },
+        {
+            "id": 693,
+            "priority": 72,
+            "name": "Turk On Video Amazon Channel"
+        },
+        {
+            "id": 692,
+            "priority": 73,
+            "name": "Cultpix"
+        },
+        {
+            "id": 1722,
+            "priority": 74,
+            "name": "AVA VOBB"
+        },
+        {
+            "id": 1723,
+            "priority": 75,
+            "name": "AVA HBZ"
+        },
+        {
+            "id": 1707,
+            "priority": 76,
+            "name": "BluTV Amazon Channel"
+        },
+        {
+            "id": 1710,
+            "priority": 78,
+            "name": "HistoryPlay Amazon Channel"
+        },
+        {
+            "id": 1709,
+            "priority": 79,
+            "name": "GRJNGO Amazon Channel"
+        },
+        {
+            "id": 1713,
+            "priority": 80,
+            "name": "Silverline Amazon Channel"
+        },
+        {
+            "id": 1712,
+            "priority": 81,
+            "name": "RTL Passion Amazon Channel"
+        },
+        {
+            "id": 1757,
+            "priority": 82,
+            "name": "Sooner Amazon Channel"
+        },
+        {
+            "id": 1771,
+            "priority": 83,
+            "name": "Takflix"
+        },
+        {
+            "id": 1788,
+            "priority": 84,
+            "name": "Love and Passion Amazon Channel"
+        },
+        {
+            "id": 309,
+            "priority": 85,
+            "name": "Sun Nxt"
+        },
+        {
+            "id": 1796,
+            "priority": 86,
+            "name": "Netflix Standard with Ads"
+        },
+        {
+            "id": 1805,
+            "priority": 87,
+            "name": "Studiocanal Presents MOVIECULT Amazon Channel"
+        },
+        {
+            "id": 584,
+            "priority": 88,
+            "name": "Discovery+ Amazon Channel"
+        },
+        {
+            "id": 1829,
+            "priority": 89,
+            "name": "Behind the Tree"
+        },
+        {
+            "id": 1756,
+            "priority": 90,
+            "name": "filmingo"
+        },
+        {
+            "id": 524,
+            "priority": 91,
+            "name": "Discovery+"
+        },
+        {
+            "id": 1853,
+            "priority": 92,
+            "name": "Paramount Plus Apple TV channel"
+        },
+        {
+            "id": 607,
+            "priority": 93,
+            "name": "OUTtv Amazon Channel"
+        },
+        {
+            "id": 1891,
+            "priority": 94,
+            "name": "alleskino Amazon Channel"
+        },
+        {
+            "id": 1892,
+            "priority": 95,
+            "name": "RTL Crime Amazon Channel"
+        },
+        {
+            "id": 1902,
+            "priority": 96,
+            "name": "ARD Plus"
+        },
+        {
+            "id": 706,
+            "priority": 98,
+            "name": "Moviedome Plus Amazon Channel"
+        },
+        {
+            "id": 707,
+            "priority": 99,
+            "name": "Aniverse Amazon Channel"
+        },
+        {
+            "id": 708,
+            "priority": 100,
+            "name": "Superfresh Amazon Channel"
+        },
+        {
+            "id": 1954,
+            "priority": 101,
+            "name": "ServusTV On"
+        },
+        {
+            "id": 1715,
+            "priority": 102,
+            "name": "Shahid VIP"
+        },
+        {
+            "id": 597,
+            "priority": 103,
+            "name": "Full Moon Amazon Channel"
+        },
+        {
+            "id": 1989,
+            "priority": 104,
+            "name": "ZDF Select Amazon Channel"
+        },
+        {
+            "id": 1993,
+            "priority": 105,
+            "name": "Videoload"
+        },
+        {
+            "id": 1994,
+            "priority": 106,
+            "name": "TELE 5"
+        },
+        {
+            "id": 2035,
+            "priority": 107,
+            "name": "Crime+Investigation Play Apple TV Channel"
+        },
+        {
+            "id": 2037,
+            "priority": 108,
+            "name": "ARD Plus Apple TV channel"
+        },
+        {
+            "id": 2038,
+            "priority": 109,
+            "name": "Arthaus+ Apple TV channel"
+        },
+        {
+            "id": 2076,
+            "priority": 110,
+            "name": "Wedo TV"
+        },
+        {
+            "id": 389,
+            "priority": 111,
+            "name": "Sooner"
+        },
+        {
+            "id": 2081,
+            "priority": 112,
+            "name": "KiKA"
+        },
+        {
+            "id": 2103,
+            "priority": 113,
+            "name": "Funk"
+        },
+        {
+            "id": 415,
+            "priority": 114,
+            "name": "Animation Digital Network"
+        },
+        {
+            "id": 2134,
+            "priority": 117,
+            "name": "AXN Black Amazon Channel"
+        },
+        {
+            "id": 2137,
+            "priority": 120,
+            "name": "Arthaus+"
+        },
+        {
+            "id": 2141,
+            "priority": 121,
+            "name": "MGM Plus Amazon Channel"
+        },
+        {
+            "id": 2173,
+            "priority": 122,
+            "name": "Anime Digital Network Amazon Channel"
+        },
+        {
+            "id": 2190,
+            "priority": 123,
+            "name": "Plaion Pictures"
+        },
+        {
+            "id": 2201,
+            "priority": 124,
+            "name": "Toggo"
+        },
+        {
+            "id": 2206,
+            "priority": 125,
+            "name": "Kixi"
+        },
+        {
+            "id": 2207,
+            "priority": 126,
+            "name": "Verleihshop"
+        },
+        {
+            "id": 2209,
+            "priority": 127,
+            "name": "Freenet meinVOD"
+        },
+        {
+            "id": 2211,
+            "priority": 128,
+            "name": "3sat"
+        },
+        {
+            "id": 2220,
+            "priority": 129,
+            "name": "Akibapass"
+        },
+        {
+            "id": 2229,
+            "priority": 130,
+            "name": "Disaster X Amazon Channel"
+        },
+        {
+            "id": 187,
+            "priority": 131,
+            "name": "Paramount Pictures"
+        },
+        {
+            "id": 2231,
+            "priority": 132,
+            "name": "Galactic Stream Amazon Channel"
+        },
+        {
+            "id": 2233,
+            "priority": 133,
+            "name": "BATTLEZONE Amazon Channel"
+        },
+        {
+            "id": 2245,
+            "priority": 134,
+            "name": "Auto Motor und Sport Amazon Channel"
+        },
+        {
+            "id": 2246,
+            "priority": 135,
+            "name": "AXN White Amazon Channel"
+        },
+        {
+            "id": 2247,
+            "priority": 136,
+            "name": "Cirkus Amazon Channel"
+        },
+        {
+            "id": 2248,
+            "priority": 137,
+            "name": "E! Entertainment Amazon Channel"
+        },
+        {
+            "id": 2249,
+            "priority": 138,
+            "name": "Fix And Foxi Amazon Channel"
+        },
+        {
+            "id": 2250,
+            "priority": 139,
+            "name": "FlimmerkisteTV Amazon Channel"
+        },
+        {
+            "id": 2251,
+            "priority": 140,
+            "name": "Founderzone Amazon Channel"
+        },
+        {
+            "id": 2252,
+            "priority": 141,
+            "name": "Franatic Amazon Channel"
+        },
+        {
+            "id": 2253,
+            "priority": 142,
+            "name": "GEO Television Amazon Channel"
+        },
+        {
+            "id": 2254,
+            "priority": 143,
+            "name": "GEO Wild Amazon Channel"
+        },
+        {
+            "id": 2255,
+            "priority": 144,
+            "name": "Neue Visionen Plus Amazon Channel"
+        },
+        {
+            "id": 2256,
+            "priority": 145,
+            "name": "Gute Laune TV Amazon Channel"
+        },
+        {
+            "id": 2257,
+            "priority": 146,
+            "name": "Historama Amazon Channel"
+        },
+        {
+            "id": 2258,
+            "priority": 147,
+            "name": "Kabel Eins Classics Amazon Channel"
+        },
+        {
+            "id": 2259,
+            "priority": 148,
+            "name": "Kinderwelt Amazon Channel"
+        },
+        {
+            "id": 2260,
+            "priority": 149,
+            "name": "Kixi Select Amazon Channel"
+        },
+        {
+            "id": 2261,
+            "priority": 150,
+            "name": "Moconomy Amazon Channel"
+        },
+        {
+            "id": 2262,
+            "priority": 151,
+            "name": "Motorvision TV Amazon Channel"
+        },
+        {
+            "id": 2263,
+            "priority": 152,
+            "name": "Netzkino Select Amazon Channel"
+        },
+        {
+            "id": 2265,
+            "priority": 154,
+            "name": "ProSieben Fun Amazon Channel"
+        },
+        {
+            "id": 2266,
+            "priority": 155,
+            "name": "Qello Concerts by Stingray Amazon Channel"
+        },
+        {
+            "id": 2267,
+            "priority": 156,
+            "name": "Queer Cinemab Amazon Channel"
+        },
+        {
+            "id": 2268,
+            "priority": 157,
+            "name": "RTL Living Amazon Channel"
+        },
+        {
+            "id": 2269,
+            "priority": 158,
+            "name": "Sat.1 emotions Amazon Channel"
+        },
+        {
+            "id": 2270,
+            "priority": 159,
+            "name": "Sony Amazon Channel"
+        },
+        {
+            "id": 2271,
+            "priority": 160,
+            "name": "Spiegel Geschichte Amazon Channel"
+        },
+        {
+            "id": 2272,
+            "priority": 161,
+            "name": "Sportdigital Amazon Channel"
+        },
+        {
+            "id": 2273,
+            "priority": 162,
+            "name": "Stingray Classica Amazon Channel"
+        },
+        {
+            "id": 2274,
+            "priority": 163,
+            "name": "Stingray Djazz Amazon Channel"
+        },
+        {
+            "id": 2277,
+            "priority": 164,
+            "name": "Terra X Amazon Channel"
+        },
+        {
+            "id": 2279,
+            "priority": 166,
+            "name": "Waidwerk Amazon Channel"
+        },
+        {
+            "id": 2280,
+            "priority": 167,
+            "name": "Watch4+ Amazon Channel"
+        },
+        {
+            "id": 2281,
+            "priority": 168,
+            "name": "Wild West Amzon Channel"
+        },
+        {
+            "id": 2244,
+            "priority": 169,
+            "name": "ASIATIC Amazon Channel"
+        },
+        {
+            "id": 2287,
+            "priority": 170,
+            "name": "Adrenalin Amazon channel"
+        },
+        {
+            "id": 2288,
+            "priority": 171,
+            "name": "Allstars Amazon Channel"
+        },
+        {
+            "id": 2065,
+            "priority": 172,
+            "name": "ARD Plus Amazon channel"
+        },
+        {
+            "id": 2299,
+            "priority": 173,
+            "name": "Bergblick Amazon Channel"
+        },
+        {
+            "id": 2063,
+            "priority": 174,
+            "name": "Crime+Investigation Play Amazon Channel"
+        },
+        {
+            "id": 1968,
+            "priority": 175,
+            "name": "Crunchyroll Amazon Channel"
+        },
+        {
+            "id": 1741,
+            "priority": 176,
+            "name": "Dizi Amazon Channel"
+        },
+        {
+            "id": 2289,
+            "priority": 177,
+            "name": "Fernsehen mit Herz Amazon Channel"
+        },
+        {
+            "id": 2290,
+            "priority": 178,
+            "name": "H & C TV Amazon Channel"
+        },
+        {
+            "id": 296,
+            "priority": 179,
+            "name": "Hayu Amazon Channel"
+        },
+        {
+            "id": 2291,
+            "priority": 180,
+            "name": "Moviecult Amazon Channel"
+        },
+        {
+            "id": 2292,
+            "priority": 181,
+            "name": "Redlight Cinema Amazon Channel"
+        },
+        {
+            "id": 2293,
+            "priority": 182,
+            "name": "Seven Entertainment Amazon Channel"
+        },
+        {
+            "id": 2294,
+            "priority": 183,
+            "name": "Stingray All good vibes Amazon Channel"
+        },
+        {
+            "id": 2295,
+            "priority": 184,
+            "name": "Thrillbox Amazon Channel"
+        },
+        {
+            "id": 2296,
+            "priority": 185,
+            "name": "Viaplay Amazon Channel"
+        },
+        {
+            "id": 2297,
+            "priority": 186,
+            "name": "ZDF Krimi Amazon Channel"
+        },
+        {
+            "id": 2298,
+            "priority": 187,
+            "name": "ZDFtivi Amazon channel"
+        },
+        {
+            "id": 2357,
+            "priority": 188,
+            "name": "Filmpalast Amazon Channel"
+        },
+        {
+            "id": 2359,
+            "priority": 189,
+            "name": "GEO Television + Wild Amazon Channel"
+        },
+        {
+            "id": 2243,
+            "priority": 190,
+            "name": "Apple TV Amazon Channel"
+        },
+        {
+            "id": 2412,
+            "priority": 191,
+            "name": "Magenta TV+"
+        },
+        {
+            "id": 2330,
+            "priority": 192,
+            "name": "Jolt Film"
+        },
+        {
+            "id": 2478,
+            "priority": 193,
+            "name": "FOUND TV"
+        },
+        {
+            "id": 2481,
+            "priority": 194,
+            "name": "CineMix+ Amazon Channel"
+        },
+        {
+            "id": 464,
+            "priority": 195,
+            "name": "Kocowa"
+        },
+        {
+            "id": 2526,
+            "priority": 196,
+            "name": "Made in Europe Amazon Channel"
+        },
+        {
+            "id": 2532,
+            "priority": 197,
+            "name": "Mosaik Amazon Channel"
+        },
+        {
+            "id": 2534,
+            "priority": 198,
+            "name": "Djangowestern Amazon Channel"
+        },
+        {
+            "id": 608,
+            "priority": 199,
+            "name": "Love Nature Amazon Channel"
+        },
+        {
+            "id": 611,
+            "priority": 200,
+            "name": "The Great Courses Signature Collection Amazon Channel"
+        },
+        {
+            "id": 2555,
+            "priority": 203,
+            "name": "Bloodstream"
+        },
+        {
+            "id": 2565,
+            "priority": 206,
+            "name": "MovieMe"
+        },
+        {
+            "id": 2566,
+            "priority": 207,
+            "name": "Queens club Amazon Channel"
+        },
+        {
+            "id": 235,
+            "priority": 208,
+            "name": "YouTube Free"
+        },
+        {
+            "id": 2603,
+            "priority": 212,
+            "name": "KableOne"
+        },
+        {
+            "id": 2620,
+            "priority": 213,
+            "name": "CaixaForum+"
+        },
+        {
+            "id": 2599,
+            "priority": 214,
+            "name": "ZDF Schatzkiste Amazon channel"
+        },
+        {
+            "id": 2660,
+            "priority": 215,
+            "name": "Wow Fiction Amazon Channel"
+        },
+        {
+            "id": 1899,
+            "priority": 216,
+            "name": "HBO Max"
+        },
+        {
+            "id": 1825,
+            "priority": 217,
+            "name": "HBO Max Amazon Channel"
+        },
+        {
+            "id": 2623,
+            "priority": 218,
+            "name": "Artiflix"
+        },
+        {
+            "id": 603,
+            "priority": 219,
+            "name": "CuriosityStream Amazon Channel"
+        },
+        {
+            "id": 2681,
+            "priority": 220,
+            "name": "Amasia+ Amazon Channel"
+        },
+        {
+            "id": 2685,
+            "priority": 221,
+            "name": "Artify"
+        },
+        {
+            "id": 2358,
+            "priority": 222,
+            "name": "Lionsgate+ Amazon Channel"
+        },
+        {
+            "id": 2692,
+            "priority": 223,
+            "name": "Die Biene Maja & Friends"
+        },
+        {
+            "id": 1897,
+            "priority": 224,
+            "name": "MIDNIGHT FACTORY Amazon Channel"
+        },
+        {
+            "id": 2745,
+            "priority": 230,
+            "name": "Sony Pictures Core Amazon Channel"
+        },
+        {
+            "id": 2227,
+            "priority": 234,
+            "name": "NFL Game Pass Amazon Channel"
+        },
+        {
+            "id": 2765,
+            "priority": 237,
+            "name": "Pijama Films"
+        },
+        {
+            "id": 2782,
+            "priority": 238,
+            "name": "Filmtap"
+        },
+        {
+            "id": 2783,
+            "priority": 239,
+            "name": "The Asylum Channel Amazon Channel"
+        },
+        {
+            "id": 1806,
+            "priority": 241,
+            "name": "Studiocanal Presents ALLSTARS Amazon Channel"
+        },
+        {
+            "id": 1898,
+            "priority": 242,
+            "name": "Amazon MX Player"
+        },
+        {
+            "id": 2806,
+            "priority": 244,
+            "name": "Happy Entertainment Amazon Channel"
+        }
+    ]
+}
