@@ -26,6 +26,8 @@ Frame replaces the crowded tile grid with a single full-screen frame at a time: 
 
 Frame is distributed as a signed APK + optional ADB setup script (no Play Store, no telemetry, no payments). Prebuilt release APKs carry a bundled TMDB API key so you can use Frame immediately without registering your own key.
 
+> **Quick try (no PC, ~2 minutes):** Download `frame-1.0.0.apk` from [Releases](https://github.com/baris-onvural/frame/releases/latest) onto your TV (e.g. with **Downloader** or **Send Files to TV**), open Frame, and enable **System › Frame › Home button** ([Option B](#option-b--home-button-without-adb-accessibility-service)). If you decide to keep it, run [Option A](#option-a--full-setup-with-adb-recommended) once to unlock Watch Next channels, wake intro, and the system screensaver.
+
 ### Option A — Full setup with ADB (recommended)
 
 ADB is needed once so Frame can read Android TV channels (`READ_TV_LISTINGS`), take over the **Home** button cleanly from the stock Google TV launcher, enable seamless wake detection (`PACKAGE_USAGE_STATS`), and register as the system screensaver.
@@ -115,7 +117,14 @@ Requirements: **JDK 17** and **Android SDK** (API 37 compileSdk, minSdk 30).
 
 ## What Was Tested for 1.0
 
-- **Real hardware:** Daily use and full verification on a **TCL 65C635** Google TV (Android 11 / API 30, Realtek `rtd288o`, 32-bit `armeabi-v7a`, 2 GB RAM, 1920 × 1080 @ 320 dpi, 60 Hz).
+### Confirmed devices
+
+| Device | OS | Region | Setup | Notes |
+|---|---|---|---|---|
+| **TCL 65C635** | Android 11 (Google TV, 2 GB RAM, 32-bit `armeabi-v7a`) | `TR` | ADB (`setup-tv`) | Daily driver, full verification (1920 × 1080 @ 60 Hz) |
+
+*Tested Frame on another TV or streaming box? Open a [Device compatibility report](https://github.com/baris-onvural/frame/issues/new?template=device-report.yml) to get your device added here.*
+
 - **Regions:** Provider catalogs, package mappings, and bundled logos verified on real hardware for **Türkiye (`TR`)**, and supported from TMDB + Android TV manifest data for **United States (`US`)**, **United Kingdom (`GB`)**, and **Germany (`DE`)**.
 - **Unconfirmed Android TV package names (`tvBuildUnconfirmed`):** The 23 regional apps below in `app/src/main/assets/provider_map.json` could not be installed and verified on a physical TV outside Türkiye. If any of these apps is installed on your TV in `US`, `GB`, or `DE` and Frame does not match its package name, please open an issue with the output of `adb shell pm list packages`:
   - **US:** Paramount+ (`com.cbs.ott`), Peacock (`com.peacocktv.peacockandroid`), Crunchyroll (`com.crunchyroll.crunchyroid`), fuboTV (`com.fubo.firetv.screen`), Philo (`com.philo.philo.google`), AMC+ (`com.amcplus.amcfullepisodes`), The CW (`com.cw.fullepisodes.android`), Kanopy (`com.kanopy`), Hoopla (`com.hoopladigital.android`), Criterion Channel (`com.criterionchannel`), PBS (`com.pbs.video`), CuriosityStream (`com.curiosity.curiositystream`), Tubi (`com.tubitv`).

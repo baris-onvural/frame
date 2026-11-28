@@ -1,0 +1,69 @@
+name: Device compatibility / package report
+description: Confirm Frame works on your TV/box, or report an unmatched regional app package.
+title: "[Device] "
+labels: ["device-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing Frame! Use this form to get your TV/box added to the **Confirmed Devices** list, or to report an unmatched streaming app package in US / GB / DE / TR.
+  - type: input
+    id: device
+    attributes:
+      label: TV or streaming box model
+      placeholder: e.g. Nvidia Shield Pro (2019), Chromecast with Google TV 4K, Sony Bravia X90L, Xiaomi TV Box S 2nd Gen
+    validations:
+      required: true
+  - type: input
+    id: android_version
+    attributes:
+      label: Android TV / Google TV version
+      placeholder: e.g. Android 11, Android 12, Android 14
+    validations:
+      required: true
+  - type: dropdown
+    id: region
+    attributes:
+      label: Region (TV system locale)
+      options:
+        - TR (Türkiye)
+        - US (United States)
+        - GB (United Kingdom)
+        - DE (Germany)
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: setup_method
+    attributes:
+      label: Setup method
+      options:
+        - Option A — ADB setup script (setup-tv.ps1 / setup-tv.sh)
+        - Option B — Sideload + Accessibility Service (no ADB)
+        - Sideload only (manual launch, no Home override)
+    validations:
+      required: true
+  - type: dropdown
+    id: status
+    attributes:
+      label: Result
+      options:
+        - Works cleanly (add to Confirmed Devices)
+        - Works with minor issues
+        - Home button or screensaver issue
+        - Streaming app missing or unmatched
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes (what worked, what didn't)
+      description: Mention Home button behavior, screensaver/cinema mode, wake intro, or anything unexpected.
+    validations:
+      required: true
+  - type: textarea
+    id: packages
+    attributes:
+      label: Installed packages (optional — helpful for unmatched apps)
+      description: If a streaming app did not match automatically, paste the relevant lines from `adb shell pm list packages`.
+      render: shell

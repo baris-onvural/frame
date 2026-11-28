@@ -1,0 +1,42 @@
+name: Bug report
+description: Report a crash, visual glitch, or unexpected behavior in Frame.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: frame_version
+    attributes:
+      label: Frame version
+      placeholder: e.g. 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: TV or streaming box model + Android version
+      placeholder: e.g. Chromecast with Google TV 4K, Android 12
+    validations:
+      required: true
+  - type: dropdown
+    id: setup_method
+    attributes:
+      label: Setup method
+      options:
+        - Option A — ADB setup script
+        - Option B — Accessibility Service (no ADB)
+        - Sideload only
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened and how to reproduce
+      description: Clear steps to reproduce the issue, plus what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logcat output (optional)
+      description: "If you have ADB connected, `adb logcat -d -s FrameIntro FrameReel FrameWake FrameTrailer FramePrep FrameTmdb` helps a lot."
+      render: shell
