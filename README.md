@@ -1,8 +1,8 @@
 # Frame
 
-
 https://github.com/user-attachments/assets/82d0e186-049e-41bd-8577-e88ce52ab366
 
+[![Download](https://img.shields.io/github/v/release/baris-onvural/frame?label=download&color=185FA5)](https://github.com/baris-onvural/frame/releases/latest) [![Sponsor](https://img.shields.io/badge/sponsor-GitHub%20Sponsors-db61a2?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/baris-onvural)
 
 A calm, cinematic launcher and system screensaver for Android TV / Google TV.
 
@@ -128,6 +128,8 @@ Requirements: **JDK 17** and **Android SDK** (API 37 compileSdk, minSdk 30).
 ## Support
 
 Frame is free and always will be. If it made your TV nicer to come home to, you can support its development through [GitHub Sponsors](https://github.com/sponsors/baris-onvural). A star on this repository helps too.
+
+[![Sponsor](https://img.shields.io/badge/sponsor-GitHub%20Sponsors-db61a2?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/baris-onvural)
 
 ---
 
