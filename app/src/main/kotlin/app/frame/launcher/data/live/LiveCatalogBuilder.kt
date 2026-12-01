@@ -101,6 +101,7 @@ class LiveCatalogBuilder(
     val activeEntries: List<ProviderMapEntry>,
     val activeEntriesById: Map<String, ProviderMapEntry>,
     val dockAppOrder: List<String>,
+    val selectedPlatformIds: List<String>?,
     val installedPackages: Set<String>,
     val installedIds: Set<String>,
     val tvData: TvReadResult,
@@ -291,6 +292,7 @@ class LiveCatalogBuilder(
       activeEntries = activeEntries,
       activeEntriesById = activeEntriesById,
       dockAppOrder = dockAppOrder,
+      selectedPlatformIds = selectedPlatformIds,
       installedPackages = installedPackages,
       installedIds = installedIds,
       tvData = tvData,
@@ -427,16 +429,18 @@ class LiveCatalogBuilder(
     poolsResult: BuildPoolsResult,
   ): BuildNowResult {
     // 2b. Merge Watch Next with Trakt playback progress & 60-day show next_episode
+    val continueAllowedIds = resolveContinueWatchNextAllowedIds(ctx.selectedPlatformIds, ctx.dockAppOrder)
     val mergedContinue = mergeContinueCandidates(
       watchNext = poolsResult.matchedWatchNext.filter { rec ->
         val recKey = if (rec.mediaType != null && rec.tmdbId != null) "${rec.mediaType}:${rec.tmdbId}" else null
         rec.record.appId != null &&
-          rec.record.appId in ctx.dockAppOrder &&
+          rec.record.appId in continueAllowedIds &&
           (recKey == null || recKey !in ctx.fullyWatchedKeys)
       },
       traktPlayback = if (ctx.traktData.connected) ctx.traktData.playback else emptyList(),
       traktShowProgress = if (ctx.traktData.connected) ctx.traktData.showProgress else emptyMap(),
       nowMs = ctx.nowMs,
+      allowedWatchNextAppIds = continueAllowedIds,
     )
     val resolvedContinue = resolveContinueCandidates(
       candidates = mergedContinue,
@@ -453,6 +457,7 @@ class LiveCatalogBuilder(
       newDetails = ctx.newDetails,
       semaphore = ctx.semaphore,
       tmdbEnabled = ctx.tmdbEnabled,
+      selectedPlatformIds = ctx.selectedPlatformIds,
     )
 
     // 3. Build the Now (~20 items) selection plan
@@ -582,6 +587,7 @@ class LiveCatalogBuilder(
       seenHistory = seenHistory,
       todayEpochDay = ctx.todayEpochDay,
       todayDate = ctx.todayDate,
+      selectedPlatformIds = ctx.selectedPlatformIds,
     )
 
     return BuildNowResult(
@@ -1060,6 +1066,7 @@ class LiveCatalogBuilder(
     val regionPriorities: Map<Int, Int>,
     val activeEntries: List<ProviderMapEntry>,
     val dockAppOrder: List<String>,
+    val selectedPlatformIds: List<String>?,
     val installedPackages: Set<String>,
     val installedIds: Set<String>,
     var tvData: TvReadResult,
@@ -1198,8 +1205,16 @@ class LiveCatalogBuilder(
       traktShowProgress: Map<Int, TraktShowProgressEntry>,
       nowMs: Long,
       windowMs: Long = LiveDataRules.TRAKT_SHOW_PROGRESS_WINDOW_MS,
+      allowedWatchNextAppIds: Set<String>? = null,
     ): List<ContinueWatchCandidate> =
-      mergeContinueCandidatesImpl(watchNext, traktPlayback, traktShowProgress, nowMs, windowMs)
+      mergeContinueCandidatesImpl(
+        watchNext = watchNext,
+        traktPlayback = traktPlayback,
+        traktShowProgress = traktShowProgress,
+        nowMs = nowMs,
+        windowMs = windowMs,
+        allowedWatchNextAppIds = allowedWatchNextAppIds,
+      )
 
     internal fun extractFeaturesFromDetail(detail: TmdbDetailResponse): List<TasteFeature> =
       extractFeaturesFromDetailImpl(detail)

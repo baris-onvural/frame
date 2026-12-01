@@ -53,6 +53,17 @@ class CacheMaintainer(
     extraSweepRequested = true
   }
 
+  /**
+   * Requests a hide-triggered sweep only if at least [CacheBudgetRules.HIDE_SWEEP_MIN_INTERVAL_MS]
+   * has elapsed since the last completed sweep, avoiding back-to-back eMMC scans when hopping
+   * between Frame and another app (§11.6).
+   */
+  fun requestHideSweep(): Boolean {
+    if (!CacheBudgetRules.shouldRequestHideSweep(lastSweepEpochMs, clockMs())) return false
+    extraSweepRequested = true
+    return true
+  }
+
   @Volatile private var lastPrepPassSeen: Long = 0L
 
   /** Requests a pass once per newly finished prep pass ([count] only grows). */

@@ -8,6 +8,7 @@ import app.frame.launcher.data.model.LiveCatalog
 import app.frame.launcher.data.model.MediaItem
 import app.frame.launcher.domain.rules.CacheBudgetRules
 import app.frame.launcher.domain.rules.LiveDataRules
+import app.frame.launcher.domain.rules.MemoryPressureRules
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.coroutineContext
@@ -139,6 +140,8 @@ class PrepQueue(
   private val clockMs: () -> Long = { monotonicElapsedMs() },
   private val delayFn: suspend (Long) -> Unit = { ms -> delay(ms) },
   private val inputResumeDelayMs: Long = INPUT_RESUME_DELAY_MS,
+  private val isMemoryPressure: () -> Boolean = { false },
+  private val pressurePollDelayMs: Long = MemoryPressureRules.PRESSURE_POLL_MS,
   private val debugLoggingEnabled: Boolean = BuildConfig.DEBUG,
   private val logger: (String) -> Unit = { msg -> Log.i(TAG, msg) },
 ) {
@@ -560,11 +563,15 @@ class PrepQueue(
           logDebug("paused reason=$reason")
         }
       }
-      if (reason == PAUSE_REASON_INPUT) {
+      if (reason == PAUSE_REASON_INPUT || reason == PAUSE_REASON_MEMORY) {
         val revBefore = gateRevision.value
-        val remaining = (inputResumeDelayMs - (clockMs() - lastInputElapsedMs)).coerceAtLeast(1L)
+        val waitMs = if (reason == PAUSE_REASON_INPUT) {
+          (inputResumeDelayMs - (clockMs() - lastInputElapsedMs)).coerceAtLeast(1L)
+        } else {
+          pressurePollDelayMs.coerceAtLeast(1L)
+        }
         coroutineScope {
-          val timer = launch { delayFn(remaining) }
+          val timer = launch { delayFn(waitMs) }
           val wake = launch {
             gateRevision.first { it != revBefore }
             timer.cancel()
@@ -587,6 +594,7 @@ class PrepQueue(
     cinemaTransitioningActive -> PAUSE_REASON_CINEMA
     lastInputElapsedMs != Long.MIN_VALUE && (nowMs - lastInputElapsedMs) < inputResumeDelayMs ->
       PAUSE_REASON_INPUT
+    isMemoryPressure() -> PAUSE_REASON_MEMORY
     else -> null
   }
 
@@ -614,6 +622,7 @@ class PrepQueue(
     const val PAUSE_REASON_INTRO = "intro"
     const val PAUSE_REASON_CINEMA = "cinema_transition"
     const val PAUSE_REASON_TRAILER = "trailer"
+    const val PAUSE_REASON_MEMORY = "memory"
 
     private fun monotonicElapsedMs(): Long = try {
       SystemClock.elapsedRealtime()

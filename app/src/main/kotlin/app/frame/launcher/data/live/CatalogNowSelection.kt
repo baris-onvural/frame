@@ -44,6 +44,7 @@ internal fun LiveCatalogBuilder.selectNowSpecs(
   seenHistory: SeenHistoryStore,
   todayEpochDay: Long,
   todayDate: LocalDate? = null,
+  selectedPlatformIds: List<String>? = null,
 ): List<SelectedSpec> {
   val selected = mutableListOf<SelectedSpec>()
   val usedKeys = mutableSetOf<String>()
@@ -61,13 +62,18 @@ internal fun LiveCatalogBuilder.selectNowSpecs(
   }
 
   // 1. Continue watching (Watch Next merged with Trakt, up to 3, most recent first).
-  // §11.8 Video and live platforms never enter Now (only their own channel and dock preview).
+  // Only platforms selected in setup can contribute Continue/Live frames to Now.
+  val continueAllowedIds = resolveContinueSelectedPlatformIds(selectedPlatformIds, dockOrder)
   var addedContinue = 0
   for (cont in continueCandidates) {
     if (addedContinue >= LiveDataRules.WATCH_NEXT_MAX_IN_NOW) break
     val appId = cont.preferredAppId ?: cont.tvRecord?.appId
-    val recordAggregator = appId != null && providerMapRepository.byId[appId]?.aggregator == true
-    if (appId == null || (appId !in dockOrder && !recordAggregator) || LiveDataRules.isVideoOrLivePlatform(appId)) continue
+    val recordAppId = cont.tvRecord?.appId
+    if (appId == null ||
+      appId !in continueAllowedIds ||
+      (recordAppId != null && recordAppId !in continueAllowedIds) ||
+      LiveDataRules.isVideoOrLivePlatform(appId)
+    ) continue
     val added = tryAdd(
       SelectedSpec(
         mediaType = cont.mediaType,

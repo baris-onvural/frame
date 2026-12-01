@@ -25,7 +25,9 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.android.Android
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -43,7 +45,13 @@ class FrameAppGraph private constructor(private val appContext: Context) {
   }
 
   val framePreferences: FramePreferences by lazy { FramePreferences(appContext) }
-  val wakeController: FrameWakeController by lazy { FrameWakeController(appContext) }
+  val memoryMonitor: SystemMemoryMonitor by lazy { SystemMemoryMonitor(appContext) }
+  val wakeController: FrameWakeController by lazy {
+    FrameWakeController(
+      appContext = appContext,
+      onScreenOnCallback = { memoryMonitor.onWakeOrScreenOn() },
+    )
+  }
   val introReelStore: IntroReelStore by lazy {
     IntroReelStore(filesDir = appContext.filesDir, cacheDir = appContext.cacheDir)
   }
@@ -73,6 +81,7 @@ class FrameAppGraph private constructor(private val appContext: Context) {
     )
   }
   private val maintenanceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+  @Volatile private var pendingHideSweepJob: Job? = null
   val traktClient: TraktClient by lazy { TraktClient(httpClient) }
   val updateReleaseClient: UpdateReleaseClient by lazy { UpdateReleaseClient(httpClient) }
   private val liveCatalogRepositoryLazy = lazy {
@@ -87,6 +96,7 @@ class FrameAppGraph private constructor(private val appContext: Context) {
       drawerArtManager = drawerArtManager,
       traktClient = traktClient,
       introReelStore = introReelStore,
+      isMemoryPressure = { memoryMonitor.isUnderPressure() },
     )
   }
   val liveCatalogRepository: LiveCatalogRepository get() = liveCatalogRepositoryLazy.value
@@ -110,33 +120,54 @@ class FrameAppGraph private constructor(private val appContext: Context) {
     liveCatalogRepository.catalogFlow.value
   }
 
+  @Volatile
+  private var inForeground: Boolean = false
+
+  fun setForeground(active: Boolean) {
+    inForeground = active
+  }
+
   /**
    * §11.6 Graduated RAM trim invoked from `FrameApplication.onTrimMemory` / `onLowMemory`.
    * Only touches already-initialized singletons so memory pressure never triggers lazy init.
    */
   fun trimMemory(level: Int) {
-    val action = CacheBudgetRules.resolveRamTrimAction(level)
+    memoryMonitor.onTrimMemory(level)
+    val foreground = inForeground
+    val action = CacheBudgetRules.resolveRamTrimAction(level, inForeground = foreground)
     if (action == CacheBudgetRules.RamTrimAction.NONE) return
     if (backdropManagerLazy.isInitialized()) backdropManagerLazy.value.trimMemory(action)
     if (clearLogoManagerLazy.isInitialized()) clearLogoManagerLazy.value.trimMemory(action)
     if (drawerArtManagerLazy.isInitialized()) drawerArtManagerLazy.value.trimMemory(action)
     if (logoAnalyzerLazy.isInitialized()) logoAnalyzerLazy.value.trimMemory(action)
     if (cinemaZoneAnalyzerLazy.isInitialized()) cinemaZoneAnalyzerLazy.value.trimMemory(action)
-    Log.i(CacheBudgetRules.TAG, "trimMemory level=$level action=$action")
+    Log.i(CacheBudgetRules.TAG, "trimMemory level=$level fg=$foreground action=$action")
     if (level == CacheBudgetRules.TRIM_UI_HIDDEN) sweepDiskCacheOnHide()
   }
 
   /**
-   * §11.6 Frame left the foreground (an app opened, or the screensaver started): bring the disk
-   * cache back within budget while the user is away. WebView caches are left alone here because a
-   * deferred trailer WebView may still exist.
+   * Cancels a deferred hide sweep if Frame returns to the foreground before the launch-settle
+   * window elapses (§11.6).
+   */
+  fun cancelPendingHideSweep() {
+    pendingHideSweepJob?.cancel()
+    pendingHideSweepJob = null
+  }
+
+  /**
+   * §11.6 Frame left the foreground (an app opened, or the screensaver started): wait briefly so
+   * the launching app does not contend for eMMC I/O, then bring the disk cache back within budget
+   * if the hide-sweep cooldown has elapsed. WebView caches are left alone here because a deferred
+   * trailer WebView may still exist.
    */
   private fun sweepDiskCacheOnHide() {
     if (!liveCatalogRepositoryLazy.isInitialized()) return
     val catalog = liveCatalogRepositoryLazy.value.catalogFlow.value
     if (catalog.items.isEmpty()) return
-    cacheMaintainer.requestSweep()
-    maintenanceScope.launch {
+    pendingHideSweepJob?.cancel()
+    pendingHideSweepJob = maintenanceScope.launch {
+      delay(CacheBudgetRules.HIDE_SWEEP_DELAY_MS)
+      cacheMaintainer.requestHideSweep()
       runCatching { cacheMaintainer.runMaintenanceIfDue(catalog = catalog, isTrailerActive = { true }) }
     }
   }

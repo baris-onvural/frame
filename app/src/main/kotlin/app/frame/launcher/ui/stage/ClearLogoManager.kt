@@ -92,6 +92,7 @@ class ClearLogoManager(
     fun trimMemory(action: CacheBudgetRules.RamTrimAction) {
         when (action) {
             CacheBudgetRules.RamTrimAction.NONE -> Unit
+            CacheBudgetRules.RamTrimAction.FOREGROUND_TRIM_TO_WINDOW,
             CacheBudgetRules.RamTrimAction.BACKGROUND_LIGHT ->
                 memoryCache.trimToSize(CacheBudgetRules.CLEARLOGO_UI_HIDDEN_RAM_BYTES)
             CacheBudgetRules.RamTrimAction.AGGRESSIVE_CLEAR_ALL ->

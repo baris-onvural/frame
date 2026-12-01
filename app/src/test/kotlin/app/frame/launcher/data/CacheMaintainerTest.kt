@@ -155,17 +155,23 @@ class CacheMaintainerTest {
         ),
         homeItemIds = listOf("a1"),
       )
+      var now = 20_000_000L
       val maintainer = CacheMaintainer(
         cacheDir = cacheDir,
         currentCinemaZonesDirName = "cinema_zones_v2",
-        clockMs = { 20_000_000L },
+        clockMs = { now },
         logger = {},
       )
       assertNotNull(maintainer.runMaintenanceIfDue(catalog, isTrailerActive = { false }))
       assertTrue(maintainer.runMaintenanceIfDue(catalog, isTrailerActive = { false }) == null)
 
-      // Frame hidden: one explicit request = one pass.
-      maintainer.requestSweep()
+      // Frame hidden right after a sweep: throttled by HIDE_SWEEP_MIN_INTERVAL_MS.
+      assertFalse(maintainer.requestHideSweep())
+      assertTrue(maintainer.runMaintenanceIfDue(catalog, isTrailerActive = { true }) == null)
+
+      // Once the hide cooldown elapses, requestHideSweep triggers one pass.
+      now += CacheBudgetRules.HIDE_SWEEP_MIN_INTERVAL_MS
+      assertTrue(maintainer.requestHideSweep())
       assertNotNull(maintainer.runMaintenanceIfDue(catalog, isTrailerActive = { true }))
       assertTrue(maintainer.runMaintenanceIfDue(catalog, isTrailerActive = { false }) == null)
 

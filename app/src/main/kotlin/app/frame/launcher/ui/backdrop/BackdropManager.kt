@@ -305,6 +305,8 @@ class BackdropManager(
 
   /**
    * §11.6 Graduated RAM trim:
+   * - [CacheBudgetRules.RamTrimAction.FOREGROUND_TRIM_TO_WINDOW]: drops transient tile cache and
+   *   anything outside the active focus window (§11.10), keeping the active frame and neighbours.
    * - [CacheBudgetRules.RamTrimAction.BACKGROUND_LIGHT]: clears transient caches and neighbor slots,
    *   keeping only the focused frame so returning Home is instant.
    * - [CacheBudgetRules.RamTrimAction.AGGRESSIVE_CLEAR_ALL]: drops all in-memory bitmaps (reloaded from disk).
@@ -312,6 +314,12 @@ class BackdropManager(
   fun trimMemory(action: CacheBudgetRules.RamTrimAction) {
     when (action) {
       CacheBudgetRules.RamTrimAction.NONE -> Unit
+      CacheBudgetRules.RamTrimAction.FOREGROUND_TRIM_TO_WINDOW -> {
+        tileMemory.evictAll()
+        val keep = activeWindowSet ?: primaryWindowPath?.let(::setOf).orEmpty()
+        colorMemory.evictOutside(keep)
+        grayMemory.evictOutside(keep)
+      }
       CacheBudgetRules.RamTrimAction.BACKGROUND_LIGHT -> {
         windowJob?.cancel()
         tileMemory.evictAll()

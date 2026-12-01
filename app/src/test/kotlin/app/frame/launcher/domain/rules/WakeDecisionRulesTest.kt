@@ -412,4 +412,131 @@ class WakeDecisionRulesTest {
       reduceWakeCover(WakeCoverPhase.WAITING_DECISION, WakeCoverEvent.IntroFrameCommitted),
     )
   }
+
+  @Test
+  fun selfWakeInFront_skipsUsageCheckAndStartsOnResumeWhenOnboarded() {
+    assertTrue(
+      shouldSkipWakeCheckForFrameInFront(
+        wasFrameInFrontAtScreenOff = true,
+        frameInFront = true,
+        isFrameResumed = false,
+      ),
+    )
+    assertTrue(
+      shouldSkipWakeCheckForFrameInFront(
+        wasFrameInFrontAtScreenOff = false,
+        frameInFront = false,
+        isFrameResumed = true,
+      ),
+    )
+    assertFalse(
+      shouldSkipWakeCheckForFrameInFront(
+        wasFrameInFrontAtScreenOff = false,
+        frameInFront = false,
+        isFrameResumed = false,
+      ),
+    )
+    assertFalse(
+      shouldSkipWakeCheckForFrameInFront(
+        wasFrameInFrontAtScreenOff = true,
+        frameInFront = false,
+        isFrameResumed = false,
+      ),
+    )
+
+    assertTrue(shouldStartSelfWakeIntroOnResume(pendingSelfWakeIntro = true, onboarded = true))
+    assertFalse(shouldStartSelfWakeIntroOnResume(pendingSelfWakeIntro = true, onboarded = false))
+    assertFalse(shouldStartSelfWakeIntroOnResume(pendingSelfWakeIntro = false, onboarded = true))
+  }
+
+  @Test
+  fun shouldShowWakeCoverAtScreenOff_requiresAnotherAppAndOverlayPlusUsageAccess() {
+    assertTrue(
+      shouldShowWakeCoverAtScreenOff(
+        WakeCoverAtScreenOffInput(
+          canDrawOverlays = true,
+          hasUsageAccess = true,
+          isFrameInFront = false,
+        ),
+      ),
+    )
+    assertFalse(
+      shouldShowWakeCoverAtScreenOff(
+        WakeCoverAtScreenOffInput(
+          canDrawOverlays = true,
+          hasUsageAccess = true,
+          isFrameInFront = true,
+        ),
+      ),
+    )
+    assertFalse(
+      shouldShowWakeCoverAtScreenOff(
+        WakeCoverAtScreenOffInput(
+          canDrawOverlays = false,
+          hasUsageAccess = true,
+          isFrameInFront = false,
+        ),
+      ),
+    )
+    assertFalse(
+      shouldShowWakeCoverAtScreenOff(
+        WakeCoverAtScreenOffInput(
+          canDrawOverlays = true,
+          hasUsageAccess = false,
+          isFrameInFront = false,
+        ),
+      ),
+    )
+  }
+
+  @Test
+  fun wakeCoverAtScreenOff_showsUntilScreenOnDecisionOrRemovesWhenIneligible() {
+    val shownAtOff = reduceWakeCover(
+      WakeCoverPhase.IDLE,
+      WakeCoverEvent.ScreenOffCover(
+        WakeCoverAtScreenOffInput(
+          canDrawOverlays = true,
+          hasUsageAccess = true,
+          isFrameInFront = false,
+        ),
+      ),
+    )
+    assertEquals(WakeCoverPhase.WAITING_DECISION, shownAtOff.nextPhase)
+    assertEquals(WakeCoverAction.SHOW, shownAtOff.action)
+    assertEquals(WAKE_COVER_REASON_USAGE_ACCESS, shownAtOff.reason)
+
+    val keptAtOn = reduceWakeCover(
+      shownAtOff.nextPhase,
+      WakeCoverEvent.ScreenOn(
+        WakeCoverShowInput(
+          canDrawOverlays = true,
+          hasUsageAccess = true,
+          wasFrameInFront = false,
+        ),
+      ),
+    )
+    assertEquals(WakeCoverPhase.WAITING_DECISION, keptAtOn.nextPhase)
+    assertEquals(WakeCoverAction.SHOW, keptAtOn.action)
+
+    val awaitingIntro = reduceWakeCover(
+      keptAtOn.nextPhase,
+      WakeCoverEvent.DecisionResolved(decision = WakeDecision.PLAY_INTRO, launchDispatched = true),
+    )
+    assertEquals(WakeCoverPhase.AWAITING_INTRO_FRAME, awaitingIntro.nextPhase)
+    assertEquals(WakeCoverAction.AWAIT_INTRO_FRAME, awaitingIntro.action)
+
+    val removedOnNextOff = reduceWakeCover(
+      awaitingIntro.nextPhase,
+      WakeCoverEvent.ScreenOffCover(
+        WakeCoverAtScreenOffInput(
+          canDrawOverlays = true,
+          hasUsageAccess = true,
+          isFrameInFront = true,
+        ),
+      ),
+    )
+    assertEquals(WakeCoverPhase.IDLE, removedOnNextOff.nextPhase)
+    assertEquals(WakeCoverAction.REMOVE, removedOnNextOff.action)
+    assertEquals(WAKE_COVER_REASON_SCREEN_OFF, removedOnNextOff.reason)
+  }
 }

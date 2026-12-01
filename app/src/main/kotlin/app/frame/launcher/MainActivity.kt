@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -92,7 +93,7 @@ class MainActivity : ComponentActivity() {
   private var pendingTvPermissionCallback: ((Boolean) -> Unit)? = null
   private var wakeIntroToken by mutableIntStateOf(0)
   private var stageScreenOffHandler: (() -> Unit)? = null
-  private var registeredScreenOffListener: (() -> Unit)? = null
+  private var registeredScreenOffListener: ((Boolean) -> Unit)? = null
   private var windowFocusToken by mutableIntStateOf(0)
   private var fallbackMenuKeyToken by mutableIntStateOf(0)
   private var fallbackMenuKeyConsumedDown = false
@@ -197,12 +198,15 @@ class MainActivity : ComponentActivity() {
       resetWindowBackgroundToBlack()
     }
 
-    val screenOffListener: () -> Unit = {
+    val screenOffListener: (Boolean) -> Unit = { frameWasFront ->
       stageScreenOffHandler?.invoke()
       awaitingWakeOpaqueFrame = false
       cancelWakeRescueWatchdog()
       detachWakeDrawObserver()
-      if (hostState.open && hostState.introOnly) {
+      val onboarded = FramePreferences.readOrPrimeIntroLaunchMirror(this).onboarded
+      if (frameWasFront && onboarded) {
+        enterWakeWaitingState(hostState)
+      } else if (hostState.open && hostState.introOnly) {
         finishIntroState(hostState)
       }
     }
@@ -498,17 +502,33 @@ class MainActivity : ComponentActivity() {
     super.onNewIntent(intent)
     setIntent(intent)
     val hostState = onboardingHostState ?: return
+    val selfWake = consumeSelfWakeIntroExtra(intent)
     if (isDebugForceIntroIntent(intent)) {
       startIntroReplay(hostState)
       debugForceIntroToken++
     } else if (consumeWakeIntroExtra(intent) && FramePreferences.readOrPrimeIntroLaunchMirror(this).onboarded) {
-      // Recreate so the wake launch builds a fresh Window/Surface/Compose tree via onCreate,
-      // matching cold start and avoiding stale stopped ViewRootImpl/Stage state behind the previous app.
-      applyFullscreenTvWindow()
-      applyWaitingCornersWindowBackground()
-      graph.wakeController.markPendingWakeIntroRelaunch()
-      recreate()
+      if (selfWake) {
+        startWakeIntroInPlace(hostState)
+        startWakeRescueWatchdogIfNeeded()
+      } else {
+        // Recreate so the wake launch builds a fresh Window/Surface/Compose tree via onCreate,
+        // matching cold start and avoiding stale stopped ViewRootImpl/Stage state behind the previous app.
+        applyFullscreenTvWindow()
+        applyWaitingCornersWindowBackground()
+        graph.wakeController.markPendingWakeIntroRelaunch()
+        recreate()
+      }
     }
+  }
+
+  private fun startWakeIntroInPlace(hostState: OnboardingHostState) {
+    awaitingWakeOpaqueFrame = true
+    wakeOpaqueLayerDrawn = false
+    wakeOpaqueFrameCommitted = false
+    wakeFrameCommitPending = false
+    wakeResumedAtElapsedMs = 0L
+    startIntroReplay(hostState)
+    wakeIntroToken++
   }
 
   private fun startIntroReplay(hostState: OnboardingHostState) {
@@ -530,6 +550,21 @@ class MainActivity : ComponentActivity() {
     hostState.open = true
   }
 
+  private fun enterWakeWaitingState(hostState: OnboardingHostState) {
+    applyFullscreenTvWindow()
+    applyWaitingCornersWindowBackground()
+    hostState.homeComposed = false
+    hostState.open = false
+    hostState.introOnly = false
+    hostState.introFinished = true
+    hostState.homeRisePending = false
+    hostState.homeReadyForRise = true
+    hostState.homeRiseComplete = true
+    hostState.editStep = null
+    hostState.editFallbackPlatformIds = null
+    Snapshot.sendApplyNotifications()
+  }
+
   private fun finishIntroState(hostState: OnboardingHostState) {
     resetWindowBackgroundToBlack()
     hostState.open = false
@@ -544,13 +579,24 @@ class MainActivity : ComponentActivity() {
   override fun onResume() {
     super.onResume()
     isActivityResumed = true
+    graph.setForeground(true)
     windowFocusToken++
+    graph.cancelPendingHideSweep()
+    val hostState = onboardingHostState
+    if (hostState != null &&
+      graph.wakeController.consumePendingSelfWakeIntro(
+        onboarded = FramePreferences.readOrPrimeIntroLaunchMirror(this).onboarded,
+      )
+    ) {
+      startWakeIntroInPlace(hostState)
+    }
     graph.wakeController.onFrameResumed()
     startWakeRescueWatchdogIfNeeded()
   }
 
   override fun onPause() {
     isActivityResumed = false
+    graph.setForeground(false)
     cancelWakeRescueWatchdog()
     val interactive = getSystemService(PowerManager::class.java)?.isInteractive ?: true
     graph.wakeController.onFramePaused(interactive)
@@ -657,6 +703,12 @@ class MainActivity : ComponentActivity() {
     return true
   }
 
+  private fun consumeSelfWakeIntroExtra(intent: Intent?): Boolean {
+    if (intent?.getBooleanExtra(EXTRA_SELF_WAKE_INTRO, false) != true) return false
+    intent.removeExtra(EXTRA_SELF_WAKE_INTRO)
+    return true
+  }
+
   private fun applyWaitingCornersWindowBackground() {
     val hudHeightDesignPx = resolveWaitingCornersSlateHeightDesignPx(this)
     window.setBackgroundDrawable(
@@ -690,6 +742,7 @@ class MainActivity : ComponentActivity() {
 
   companion object {
     internal const val EXTRA_WAKE_INTRO = "wakeIntro"
+    internal const val EXTRA_SELF_WAKE_INTRO = "selfWakeIntro"
     private const val EXTRA_DEBUG_FORCE_INTRO = "debugForceIntro"
     private const val WAKE_LOG_TAG = "FrameWake"
   }

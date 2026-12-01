@@ -50,6 +50,7 @@ private data class StagedInitState(
   val activeEntries: List<ProviderMapEntry>,
   val activeEntriesById: Map<String, ProviderMapEntry>,
   val dockAppOrder: List<String>,
+  val selectedPlatformIds: List<String>?,
   val installedPackages: Set<String>,
   val installedIds: Set<String>,
   val tvData: TvReadResult,
@@ -255,6 +256,7 @@ private suspend fun LiveCatalogBuilder.initStagedContext(
     activeEntries = activeEntries,
     activeEntriesById = activeEntriesById,
     dockAppOrder = dockAppOrder,
+    selectedPlatformIds = selectedPlatformIds,
     installedPackages = installedPackages,
     installedIds = installedIds,
     tvData = tvData,
@@ -315,16 +317,18 @@ private suspend fun LiveCatalogBuilder.prepareStagedPoolsStep(
   val voteFilteredTrending = filterByMedianVote(rawTrending).filter { it.voteCount > 0 }
   val seenHistory = historyStore.readSeenHistory()
 
+  val continueAllowedIds = resolveContinueWatchNextAllowedIds(init.selectedPlatformIds, init.dockAppOrder)
   val mergedContinue = mergeContinueCandidatesImpl(
     watchNext = init.matchedWatchNext.filter { rec ->
       val recKey = if (rec.mediaType != null && rec.tmdbId != null) "${rec.mediaType}:${rec.tmdbId}" else null
       rec.record.appId != null &&
-        rec.record.appId in init.dockAppOrder &&
+        rec.record.appId in continueAllowedIds &&
         (recKey == null || recKey !in init.fullyWatchedKeys)
     },
     traktPlayback = if (init.traktData.connected) init.traktData.playback else emptyList(),
     traktShowProgress = if (init.traktData.connected) init.traktData.showProgress else emptyMap(),
     nowMs = init.nowMs,
+    allowedWatchNextAppIds = continueAllowedIds,
   )
   val continueLimit = if (forSetupReady) {
     LiveDataRules.WATCH_NEXT_MAX_IN_NOW
@@ -346,6 +350,7 @@ private suspend fun LiveCatalogBuilder.prepareStagedPoolsStep(
     newDetails = init.newDetails,
     semaphore = init.semaphore,
     tmdbEnabled = init.tmdbEnabled,
+    selectedPlatformIds = init.selectedPlatformIds,
   )
 
   val watchlistCandidates = if (init.traktData.connected && init.traktData.watchlist.isNotEmpty() &&
@@ -571,6 +576,7 @@ private suspend fun LiveCatalogBuilder.prepareStagedTasteAndPlansStep(
     seenHistory = pools.seenHistory,
     todayEpochDay = init.todayEpochDay,
     todayDate = init.todayDate,
+    selectedPlatformIds = init.selectedPlatformIds,
   )
   val nowSelectedSpecs = arrangeOrderByPlatformAndLocalImpl(
     items = rawNowSpecs,
@@ -652,6 +658,7 @@ private suspend fun LiveCatalogBuilder.prepareStagedTasteAndPlansStep(
     regionPriorities = init.regionPriorities,
     activeEntries = init.activeEntries,
     dockAppOrder = init.dockAppOrder,
+    selectedPlatformIds = init.selectedPlatformIds,
     installedPackages = init.installedPackages,
     installedIds = init.installedIds,
     tvData = init.tvData,
@@ -957,6 +964,7 @@ private fun LiveCatalogBuilder.replanWithPinnedHead(
     seenHistory = seenHistory,
     todayEpochDay = session.todayEpochDay,
     todayDate = session.todayDate,
+    selectedPlatformIds = session.selectedPlatformIds,
   )
   if (!pinExistingHead || session.nowHeadSpecs.isEmpty()) {
     session.nowSelectedSpecs = arrangeOrderByPlatformAndLocalImpl(
@@ -1020,16 +1028,18 @@ internal suspend fun LiveCatalogBuilder.applyTvPermissionGranted(
     )
     session.platformPools.clear()
     session.platformPools.putAll(updatedPools)
+    val continueAllowedIds = resolveContinueWatchNextAllowedIds(session.selectedPlatformIds, session.dockAppOrder)
     val mergedContinue = mergeContinueCandidatesImpl(
       watchNext = session.matchedWatchNext.filter { rec ->
         val recKey = if (rec.mediaType != null && rec.tmdbId != null) "${rec.mediaType}:${rec.tmdbId}" else null
         rec.record.appId != null &&
-          rec.record.appId in session.dockAppOrder &&
+          rec.record.appId in continueAllowedIds &&
           (recKey == null || recKey !in session.fullyWatchedKeys)
       },
       traktPlayback = if (session.traktData.connected) session.traktData.playback else emptyList(),
       traktShowProgress = if (session.traktData.connected) session.traktData.showProgress else emptyMap(),
       nowMs = session.nowMs,
+      allowedWatchNextAppIds = continueAllowedIds,
     )
     session.resolvedContinue = resolveContinueCandidates(
       candidates = selectContinueCandidatesForStaging(mergedContinue, LiveDataRules.WATCH_NEXT_MAX_IN_NOW),
@@ -1046,6 +1056,7 @@ internal suspend fun LiveCatalogBuilder.applyTvPermissionGranted(
       newDetails = session.newDetails,
       semaphore = session.semaphore,
       tmdbEnabled = session.tmdbEnabled,
+      selectedPlatformIds = session.selectedPlatformIds,
     )
     replanWithPinnedHead(session, pinExistingHead = false)
     historyStore.saveMatchCache(session.matchCache, session.nowMs)
@@ -1087,16 +1098,18 @@ internal suspend fun LiveCatalogBuilder.applyTraktConnected(
   session.platformPools.clear()
   session.platformPools.putAll(updatedPools)
 
+  val continueAllowedIds = resolveContinueWatchNextAllowedIds(session.selectedPlatformIds, session.dockAppOrder)
   val mergedContinue = mergeContinueCandidatesImpl(
     watchNext = session.matchedWatchNext.filter { rec ->
       val recKey = if (rec.mediaType != null && rec.tmdbId != null) "${rec.mediaType}:${rec.tmdbId}" else null
       rec.record.appId != null &&
-        rec.record.appId in session.dockAppOrder &&
+        rec.record.appId in continueAllowedIds &&
         (recKey == null || recKey !in session.fullyWatchedKeys)
     },
     traktPlayback = if (newTraktData.connected) newTraktData.playback else emptyList(),
     traktShowProgress = if (newTraktData.connected) newTraktData.showProgress else emptyMap(),
     nowMs = session.nowMs,
+    allowedWatchNextAppIds = continueAllowedIds,
   )
   session.resolvedContinue = resolveContinueCandidates(
     candidates = selectContinueCandidatesForStaging(mergedContinue, LiveDataRules.WATCH_NEXT_MAX_IN_NOW),
@@ -1113,6 +1126,7 @@ internal suspend fun LiveCatalogBuilder.applyTraktConnected(
     newDetails = session.newDetails,
     semaphore = session.semaphore,
     tmdbEnabled = session.tmdbEnabled,
+    selectedPlatformIds = session.selectedPlatformIds,
   )
   if (newTraktData.connected && newTraktData.watchlist.isNotEmpty() && session.resolvedContinue.size < 3) {
     val seenHistory = historyStore.readSeenHistory()

@@ -28,6 +28,7 @@ import app.frame.launcher.domain.rules.WAKE_CHECK_DELAY_MS
 import app.frame.launcher.domain.rules.WAKE_COVER_REASON_TIMEOUT
 import app.frame.launcher.domain.rules.WAKE_COVER_TIMEOUT_MS
 import app.frame.launcher.domain.rules.WakeCoverAction
+import app.frame.launcher.domain.rules.WakeCoverAtScreenOffInput
 import app.frame.launcher.domain.rules.WakeCoverEvent
 import app.frame.launcher.domain.rules.WakeCoverPhase
 import app.frame.launcher.domain.rules.WakeCoverShowInput
@@ -36,8 +37,11 @@ import app.frame.launcher.domain.rules.WakeDecisionInput
 import app.frame.launcher.domain.rules.decideWakeAction
 import app.frame.launcher.domain.rules.reduceWakeCover
 import app.frame.launcher.domain.rules.selectLatestForegroundPackage
+import app.frame.launcher.domain.rules.shouldSkipWakeCheckForFrameInFront
+import app.frame.launcher.domain.rules.shouldStartSelfWakeIntroOnResume
 import app.frame.launcher.ui.onboarding.WaitingCornersDrawable
 import app.frame.launcher.ui.onboarding.resolveWaitingCornersSlateHeightDesignPx
+import app.frame.launcher.ui.screensaver.FrameDreamService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -55,6 +59,7 @@ import kotlinx.coroutines.withContext
  */
 class FrameWakeController(
   private val appContext: Context,
+  private val onScreenOnCallback: () -> Unit = {},
 ) {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -63,10 +68,12 @@ class FrameWakeController(
   private var frameInFront = false
   private var prevForegroundPackage: String? = null
   private var wasFrameInFrontAtScreenOff = false
+  private var pendingSelfWakeIntro = false
+  private var selfWakeHandled = false
   private var prevPackageJob: Job? = null
   private var wakeJob: Job? = null
   private var coverTimeoutJob: Job? = null
-  private var screenOffListener: (() -> Unit)? = null
+  private var screenOffListener: ((Boolean) -> Unit)? = null
   private var pendingWakeIntroRelaunch = false
   private var coverPhase = WakeCoverPhase.IDLE
   private var coverView: View? = null
@@ -96,11 +103,11 @@ class FrameWakeController(
     )
   }
 
-  fun setScreenOffListener(listener: (() -> Unit)?) {
+  fun setScreenOffListener(listener: ((Boolean) -> Unit)?) {
     screenOffListener = listener
   }
 
-  fun clearScreenOffListener(expected: () -> Unit) {
+  fun clearScreenOffListener(expected: (Boolean) -> Unit) {
     if (screenOffListener === expected) {
       screenOffListener = null
     }
@@ -115,7 +122,25 @@ class FrameWakeController(
     isFrameResumed = false
     if (isInteractive) {
       frameInFront = false
+      wasFrameInFrontAtScreenOff = false
+      pendingSelfWakeIntro = false
+      selfWakeHandled = false
     }
+  }
+
+  /**
+   * Consumes a pending wake intro on `MainActivity.onResume()` when Frame itself was in front at
+   * screen-off, so the first resumed frame draws the intro waiting state instead of the old stage.
+   */
+  fun consumePendingSelfWakeIntro(onboarded: Boolean): Boolean {
+    if (!shouldStartSelfWakeIntroOnResume(pendingSelfWakeIntro, onboarded)) return false
+    pendingSelfWakeIntro = false
+    wasFrameInFrontAtScreenOff = false
+    selfWakeHandled = true
+    prevPackageJob?.cancel()
+    prevPackageJob = null
+    prevForegroundPackage = null
+    return true
   }
 
   /** Marks an in-progress wake relaunch so `onCreate` after `recreate()` runs the wake intro. */
@@ -154,13 +179,28 @@ class FrameWakeController(
     wakeJob = null
     prevPackageJob?.cancel()
     prevPackageJob = null
-    handleCoverEvent(WakeCoverEvent.ScreenOff)
 
-    screenOffListener?.invoke()
-
-    val frameWasFront = frameInFront || isFrameResumed
+    val frameWasFront = (frameInFront || isFrameResumed) && !FrameDreamService.isDreaming
     wasFrameInFrontAtScreenOff = frameWasFront
+    pendingSelfWakeIntro = frameWasFront
+    selfWakeHandled = false
     val hasAccess = hasUsageStatsAccess(appContext)
+    val canDrawOverlays = Settings.canDrawOverlays(appContext)
+
+    handleCoverEvent(
+      WakeCoverEvent.ScreenOffCover(
+        WakeCoverAtScreenOffInput(
+          canDrawOverlays = canDrawOverlays,
+          hasUsageAccess = hasAccess,
+          isFrameInFront = frameWasFront,
+        ),
+      ),
+      // §10.5: no timer while the screen is off; ScreenOn re-shows the cover and starts WAKE_COVER_TIMEOUT_MS.
+      timeoutMs = null,
+    )
+
+    screenOffListener?.invoke(frameWasFront)
+
     prevForegroundPackage = if (frameWasFront) appContext.packageName else null
     if (hasAccess) {
       val captureMs = System.currentTimeMillis()
@@ -174,10 +214,18 @@ class FrameWakeController(
   }
 
   private fun onScreenOn() {
+    onScreenOnCallback()
     wakeJob?.cancel()
+    if (selfWakeHandled) {
+      selfWakeHandled = false
+      handleCoverEvent(WakeCoverEvent.ScreenOff)
+      return
+    }
     val canDrawOverlays = Settings.canDrawOverlays(appContext)
     val hasAccessAtScreenOn = hasUsageStatsAccess(appContext)
-    val wasFrameInFrontAtScreenOn = (wasFrameInFrontAtScreenOff && frameInFront) || isFrameResumed
+    val wasFrameInFrontAtScreenOn =
+      shouldSkipWakeCheckForFrameInFront(wasFrameInFrontAtScreenOff, frameInFront, isFrameResumed)
+    pendingSelfWakeIntro = false
     handleCoverEvent(
       WakeCoverEvent.ScreenOn(
         WakeCoverShowInput(
@@ -189,35 +237,45 @@ class FrameWakeController(
     )
 
     wakeJob = scope.launch {
-      delay(WAKE_CHECK_DELAY_MS)
-      prevPackageJob?.join()
-      val hasAccess = hasUsageStatsAccess(appContext)
-      val nowPkg = if (hasAccess) {
-        val nowMs = System.currentTimeMillis()
-        withContext(Dispatchers.IO) {
-          queryForegroundPackage(appContext, nowMs)
-        } ?: if (isFrameResumed) appContext.packageName else null
+      if (!wasFrameInFrontAtScreenOn) {
+        delay(WAKE_CHECK_DELAY_MS)
+        prevPackageJob?.join()
       } else {
-        null
+        prevPackageJob?.cancel()
+        prevPackageJob = null
       }
-      val prevPkg = prevForegroundPackage
-      val stillFrameInFront = (wasFrameInFrontAtScreenOff && frameInFront) || isFrameResumed
-      val decision = decideWakeAction(
-        WakeDecisionInput(
-          framePackage = appContext.packageName,
-          hasUsageAccess = hasAccess,
-          prevForegroundPackage = prevPkg,
-          nowForegroundPackage = nowPkg,
-          wasFrameInFront = stillFrameInFront,
-        ),
-      )
+      val decision = if (wasFrameInFrontAtScreenOn) {
+        Log.i(WAKE_LOG_TAG, "screenOn frameInFront decision=PLAY_INTRO")
+        WakeDecision.PLAY_INTRO
+      } else {
+        val hasAccess = hasUsageStatsAccess(appContext)
+        val nowPkg = if (hasAccess) {
+          val nowMs = System.currentTimeMillis()
+          withContext(Dispatchers.IO) {
+            queryForegroundPackage(appContext, nowMs)
+          } ?: if (isFrameResumed) appContext.packageName else null
+        } else {
+          null
+        }
+        val prevPkg = prevForegroundPackage
+        val stillFrameInFront = (wasFrameInFrontAtScreenOff && frameInFront) || isFrameResumed
+        val resolved = decideWakeAction(
+          WakeDecisionInput(
+            framePackage = appContext.packageName,
+            hasUsageAccess = hasAccess,
+            prevForegroundPackage = prevPkg,
+            nowForegroundPackage = nowPkg,
+            wasFrameInFront = stillFrameInFront,
+          ),
+        )
+        Log.i(
+          WAKE_LOG_TAG,
+          "screenOn prev=${prevPkg ?: "none"} now=${nowPkg ?: "none"} decision=$resolved",
+        )
+        resolved
+      }
       prevForegroundPackage = null
       wasFrameInFrontAtScreenOff = false
-
-      Log.i(
-        WAKE_LOG_TAG,
-        "screenOn prev=${prevPkg ?: "none"} now=${nowPkg ?: "none"} decision=$decision",
-      )
 
       var launchDispatched = false
       if (decision == WakeDecision.PLAY_INTRO) {
@@ -234,6 +292,9 @@ class FrameWakeController(
                 Intent.FLAG_ACTIVITY_CLEAR_TOP,
             )
             putExtra(MainActivity.EXTRA_WAKE_INTRO, true)
+            if (wasFrameInFrontAtScreenOn) {
+              putExtra(MainActivity.EXTRA_SELF_WAKE_INTRO, true)
+            }
           }
           launchDispatched = runCatching { appContext.startActivity(launchIntent) }
             .onFailure { Log.w(WAKE_LOG_TAG, "Failed to bring Frame to front on wake", it) }
@@ -249,7 +310,10 @@ class FrameWakeController(
     }
   }
 
-  private fun handleCoverEvent(event: WakeCoverEvent) {
+  private fun handleCoverEvent(
+    event: WakeCoverEvent,
+    timeoutMs: Long? = WAKE_COVER_TIMEOUT_MS,
+  ) {
     val transition = reduceWakeCover(coverPhase, event)
     when (transition.action) {
       WakeCoverAction.NONE -> {
@@ -258,7 +322,7 @@ class FrameWakeController(
       WakeCoverAction.SHOW -> {
         if (showCoverOverlay(transition.reason ?: "screen_on")) {
           coverPhase = transition.nextPhase
-          startCoverTimeout()
+          if (timeoutMs != null) startCoverTimeout(timeoutMs) else cancelCoverTimeout()
         } else {
           coverPhase = WakeCoverPhase.IDLE
           cancelCoverTimeout()
@@ -278,10 +342,10 @@ class FrameWakeController(
     }
   }
 
-  private fun startCoverTimeout() {
+  private fun startCoverTimeout(timeoutMs: Long) {
     coverTimeoutJob?.cancel()
     coverTimeoutJob = scope.launch {
-      delay(WAKE_COVER_TIMEOUT_MS)
+      delay(timeoutMs)
       handleCoverEvent(WakeCoverEvent.Timeout)
     }
   }

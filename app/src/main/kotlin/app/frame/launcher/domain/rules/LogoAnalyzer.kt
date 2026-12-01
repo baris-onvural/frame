@@ -33,6 +33,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -218,6 +219,7 @@ class LogoAnalyzer(
   fun trimMemory(action: CacheBudgetRules.RamTrimAction) {
     when (action) {
       CacheBudgetRules.RamTrimAction.NONE -> Unit
+      CacheBudgetRules.RamTrimAction.FOREGROUND_TRIM_TO_WINDOW,
       CacheBudgetRules.RamTrimAction.BACKGROUND_LIGHT -> setupCardCache.clear()
       CacheBudgetRules.RamTrimAction.AGGRESSIVE_CLEAR_ALL -> {
         setupCardCache.clear()
@@ -376,24 +378,7 @@ class LogoAnalyzer(
   private suspend fun withInFlightKey(
     inFlightKey: String,
     block: suspend () -> LogoProfile?,
-  ): LogoProfile? {
-    // Polish 68: run analysis on the singleton ioScope so cancelling one caller's LaunchedEffect
-    // never aborts an in-flight decode or poisons concurrent waiters with null (-> logoNoneIds).
-    val deferred = inFlight.computeIfAbsent(inFlightKey) {
-      ioScope.async {
-        try {
-          block()
-        } catch (ce: kotlinx.coroutines.CancellationException) {
-          throw ce
-        } catch (_: Throwable) {
-          null
-        }
-      }.also { job ->
-        job.invokeOnCompletion { inFlight.remove(inFlightKey, job) }
-      }
-    }
-    return deferred.await()
-  }
+  ): LogoProfile? = runInFlightKey(inFlight, ioScope, inFlightKey, block)
 
   private suspend fun getOrAnalyzeTmdb(
     key: String,
@@ -1348,4 +1333,37 @@ internal fun extractBannerInk(pixels: IntArray, nw: Int, nh: Int): BannerInkResu
     y1 = y1,
     info = "coverage ${(cov * 100f).toInt()}% area ${(area * 100f).toInt()}%",
   )
+}
+
+/**
+ * Deduplicates in-flight work by [inFlightKey] on [scope] without registering
+ * `invokeOnCompletion` inside `ConcurrentHashMap.computeIfAbsent` (which throws
+ * `IllegalStateException: Recursive update` if the job completes synchronously).
+ */
+internal suspend fun <V> runInFlightKey(
+  inFlight: ConcurrentHashMap<String, Deferred<V?>>,
+  scope: CoroutineScope,
+  inFlightKey: String,
+  block: suspend () -> V?,
+): V? {
+  // Polish 68: run analysis on the singleton ioScope so cancelling one caller's LaunchedEffect
+  // never aborts an in-flight decode or poisons concurrent waiters with null (-> logoNoneIds).
+  var created: Deferred<V?>? = null
+  val deferred = inFlight.computeIfAbsent(inFlightKey) {
+    scope.async(start = CoroutineStart.LAZY) {
+      try {
+        block()
+      } catch (ce: kotlinx.coroutines.CancellationException) {
+        throw ce
+      } catch (_: Throwable) {
+        null
+      }
+    }.also { created = it }
+  }
+  val job = created
+  if (job != null && job === deferred) {
+    job.invokeOnCompletion { inFlight.remove(inFlightKey, job) }
+    job.start()
+  }
+  return deferred.await()
 }

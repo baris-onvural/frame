@@ -40,6 +40,25 @@ internal data class ContinueWatchCandidate(
   val availableAppIds: List<String> = emptyList(),
 )
 
+internal fun LiveCatalogBuilder.resolveContinueSelectedPlatformIds(
+  selectedPlatformIds: List<String>?,
+  dockOrder: List<String>,
+): Set<String> {
+  if (selectedPlatformIds != null) {
+    return selectedPlatformIds.toSet()
+  }
+  return dockOrder.filterTo(mutableSetOf()) { id ->
+    providerMapRepository.byId[id]?.isSetupPlatform == true
+  }
+}
+
+internal fun LiveCatalogBuilder.resolveContinueWatchNextAllowedIds(
+  selectedPlatformIds: List<String>?,
+  dockOrder: List<String>,
+): Set<String> =
+  resolveContinueSelectedPlatformIds(selectedPlatformIds, dockOrder) +
+    dockOrder.filter { LiveDataRules.isVideoOrLivePlatform(it) }
+
 internal suspend fun LiveCatalogBuilder.resolveContinueCandidates(
   candidates: List<ContinueWatchCandidate>,
   region: String,
@@ -55,15 +74,18 @@ internal suspend fun LiveCatalogBuilder.resolveContinueCandidates(
   newDetails: MutableMap<String, TmdbDetailResponse>,
   semaphore: Semaphore,
   tmdbEnabled: Boolean,
+  selectedPlatformIds: List<String>? = null,
 ): List<ContinueWatchCandidate> = coroutineScope {
   if (candidates.isEmpty()) return@coroutineScope emptyList()
+  val continueAllowedIds = resolveContinueSelectedPlatformIds(selectedPlatformIds, dockOrder)
+  val wnAllowedIds = resolveContinueWatchNextAllowedIds(selectedPlatformIds, dockOrder)
 
   candidates.take(15).map { cand ->
     async {
       val mt = cand.mediaType
       val id = cand.tmdbId
       if (mt == null || id == null) {
-        return@async cand.takeIf { cand.tvRecord?.appId != null && cand.tvRecord.appId in dockOrder }
+        return@async cand.takeIf { cand.tvRecord?.appId != null && cand.tvRecord.appId in wnAllowedIds }
       }
       val detail = fetchOrGetDetail(
         mediaType = mt,
@@ -80,7 +102,7 @@ internal suspend fun LiveCatalogBuilder.resolveContinueCandidates(
         tmdbEnabled = tmdbEnabled,
       )
       if (detail == null) {
-        return@async cand.takeIf { cand.tvRecord?.appId != null && cand.tvRecord.appId in dockOrder }
+        return@async cand.takeIf { cand.tvRecord?.appId != null && cand.tvRecord.appId in wnAllowedIds }
       }
       if (detail.adult) return@async null
       val releaseStr = detail.releaseDate ?: detail.firstAirDate
@@ -96,11 +118,9 @@ internal suspend fun LiveCatalogBuilder.resolveContinueCandidates(
         installedIds = installedIds,
         regionPriorities = regionPriorities,
         includeFallbackRegions = true,
-      )
-      // §8.3: the app that wrote the progress record is the main app, aggregators included.
-      val wnAppId = cand.tvRecord?.appId?.takeIf {
-        it in dockOrder || providerMapRepository.byId[it]?.aggregator == true
-      }
+      ).filter { it in continueAllowedIds }
+      // Continue watching in Now comes only from platforms selected in setup (video/live kept for their own channels only).
+      val wnAppId = cand.tvRecord?.appId?.takeIf { it in wnAllowedIds }
       val primaryAppId = when {
         wnAppId != null -> wnAppId
         dockProviders.isNotEmpty() -> dockProviders.first()
@@ -670,12 +690,17 @@ internal fun mergeContinueCandidatesImpl(
   traktShowProgress: Map<Int, TraktShowProgressEntry>,
   nowMs: Long,
   windowMs: Long = LiveDataRules.TRAKT_SHOW_PROGRESS_WINDOW_MS,
+  allowedWatchNextAppIds: Set<String>? = null,
 ): List<ContinueWatchCandidate> {
   val byKey = linkedMapOf<String, ContinueWatchCandidate>()
 
   // 1. Watch Next entries (most recent per key)
   for (wn in watchNext) {
     val rec = wn.record
+    val appId = rec.appId
+    if (appId == null || (allowedWatchNextAppIds != null && appId !in allowedWatchNextAppIds)) {
+      continue
+    }
     val key = if (wn.mediaType != null && wn.tmdbId != null) {
       "${wn.mediaType}:${wn.tmdbId}"
     } else {

@@ -62,6 +62,26 @@ fun decideWakeAction(input: WakeDecisionInput): WakeDecision {
 }
 
 /**
+ * Pure gate for immediate self-wake intro (§10.5):
+ * when Frame itself was in front at screen-off, there is no cast ambiguity,
+ * so the intro starts immediately without the 1.5 s usage check.
+ */
+fun shouldSkipWakeCheckForFrameInFront(
+  wasFrameInFrontAtScreenOff: Boolean,
+  frameInFront: Boolean,
+  isFrameResumed: Boolean,
+): Boolean = (wasFrameInFrontAtScreenOff && frameInFront) || isFrameResumed
+
+/**
+ * Pure gate for starting the wake intro on `MainActivity.onResume()` when Frame was in front
+ * at screen-off and resumes before `ACTION_SCREEN_ON` arrives.
+ */
+fun shouldStartSelfWakeIntroOnResume(
+  pendingSelfWakeIntro: Boolean,
+  onboarded: Boolean,
+): Boolean = pendingSelfWakeIntro && onboarded
+
+/**
  * Picks the package name of the most recent `ACTIVITY_RESUMED` event by timestamp.
  */
 fun selectLatestForegroundPackage(events: Iterable<UsageEventSnapshot>): String? {
@@ -121,6 +141,12 @@ data class WakeCoverShowInput(
   val wasFrameInFront: Boolean,
 )
 
+data class WakeCoverAtScreenOffInput(
+  val canDrawOverlays: Boolean,
+  val hasUsageAccess: Boolean,
+  val isFrameInFront: Boolean,
+)
+
 /**
  * Pure gate for showing the wake cover on `ACTION_SCREEN_ON` (§10.5 "Cover while deciding"):
  * shown only when overlay permission is granted and taking over is still possible
@@ -129,6 +155,23 @@ data class WakeCoverShowInput(
 fun shouldShowWakeCover(input: WakeCoverShowInput): Boolean {
   if (!input.canDrawOverlays) return false
   return input.hasUsageAccess || input.wasFrameInFront
+}
+
+/**
+ * Pure gate for showing the `FrameWakeCover` system overlay at `ACTION_SCREEN_OFF` (§10.5):
+ * only when another app is in front (`!isFrameInFront`) and wake takeover is possible
+ * (same gate as [shouldShowWakeCover]: overlay permission + usage access).
+ * When Frame itself is in front, Frame switches its own window to the intro waiting state instead.
+ */
+fun shouldShowWakeCoverAtScreenOff(input: WakeCoverAtScreenOffInput): Boolean {
+  if (input.isFrameInFront) return false
+  return shouldShowWakeCover(
+    WakeCoverShowInput(
+      canDrawOverlays = input.canDrawOverlays,
+      hasUsageAccess = input.hasUsageAccess,
+      wasFrameInFront = false,
+    ),
+  )
 }
 
 enum class WakeCoverPhase {
@@ -151,6 +194,7 @@ data class WakeCoverTransition(
 )
 
 sealed interface WakeCoverEvent {
+  data class ScreenOffCover(val showInput: WakeCoverAtScreenOffInput) : WakeCoverEvent
   data class ScreenOn(val showInput: WakeCoverShowInput) : WakeCoverEvent
   data class DecisionResolved(
     val decision: WakeDecision,
@@ -164,6 +208,7 @@ sealed interface WakeCoverEvent {
 
 /**
  * Pure cover lifecycle reducer (§10.5 "Cover while deciding"):
+ * - `ScreenOffCover`: show if another app is in front and takeover is possible; otherwise remove any active cover.
  * - `ScreenOn`: show if eligible; if ineligible while an old cover was still up, remove it.
  * - `DecisionResolved`: keep waiting for `IntroFrameCommitted` if taking over and launched;
  *   otherwise remove immediately (`no_op` / `no_launch`).
@@ -172,6 +217,17 @@ sealed interface WakeCoverEvent {
  */
 fun reduceWakeCover(phase: WakeCoverPhase, event: WakeCoverEvent): WakeCoverTransition {
   return when (event) {
+    is WakeCoverEvent.ScreenOffCover -> {
+      if (shouldShowWakeCoverAtScreenOff(event.showInput)) {
+        WakeCoverTransition(
+          nextPhase = WakeCoverPhase.WAITING_DECISION,
+          action = WakeCoverAction.SHOW,
+          reason = WAKE_COVER_REASON_USAGE_ACCESS,
+        )
+      } else {
+        removeIfActive(phase, WAKE_COVER_REASON_SCREEN_OFF)
+      }
+    }
     is WakeCoverEvent.ScreenOn -> {
       if (shouldShowWakeCover(event.showInput)) {
         val reason = if (event.showInput.hasUsageAccess) {

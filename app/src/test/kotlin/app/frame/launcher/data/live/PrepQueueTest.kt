@@ -538,4 +538,32 @@ class PrepQueueTest {
     }
     assertEquals(listOf("a"), retried.toList())
   }
+
+  @Test
+  fun pausesWhileUnderMemoryPressureAndResumesWhenHealthy() = runBlocking {
+    val ops = FakePrepOps()
+    var underPressure = true
+    val queue = PrepQueue(
+      ops = ops,
+      dispatcher = Dispatchers.Default,
+      isMemoryPressure = { underPressure },
+      pressurePollDelayMs = 20L,
+      debugLoggingEnabled = false,
+    )
+    val catalog = LiveCatalog(
+      items = listOf(item("a")),
+      apps = listOf(app("x", "pkg.x", listOf("a"))),
+      homeItemIds = listOf("a"),
+    )
+    queue.onFirstHomeFrameReady()
+    queue.onCatalogUpdated(catalog)
+    delay(60L)
+    assertFalse(queue.isIdle())
+    assertTrue(ops.preparedOrder.isEmpty())
+
+    underPressure = false
+    withTimeout(5_000) { queue.awaitPassCompletion() }
+    assertTrue(queue.isIdle())
+    assertTrue(ops.preparedOrder.isNotEmpty())
+  }
 }

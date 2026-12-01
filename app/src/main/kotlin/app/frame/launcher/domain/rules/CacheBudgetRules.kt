@@ -30,6 +30,10 @@ object CacheBudgetRules {
   // Minimum interval between routine daily sweeps when catalog has not changed
   const val ROUTINE_SWEEP_INTERVAL_MS = 24L * 60L * 60L * 1000L
 
+  // Delay & minimum cooldown for hide-triggered sweeps so app-launch I/O is never contended (§11.6)
+  const val HIDE_SWEEP_DELAY_MS = 8_000L
+  const val HIDE_SWEEP_MIN_INTERVAL_MS = 5L * 60L * 1000L
+
   // Throttle lastModified updates on cache hit so disk reads don't write inode metadata every frame
   const val TOUCH_THROTTLE_MS = 60L * 60L * 1000L
 
@@ -70,9 +74,11 @@ object CacheBudgetRules {
 
   enum class RamTrimAction {
     NONE,
+    /** Foreground memory pressure (`RUNNING_LOW` / `RUNNING_CRITICAL`): keep the focus window, drop transient caches. */
+    FOREGROUND_TRIM_TO_WINDOW,
     /** App moved to background (`TRIM_MEMORY_UI_HIDDEN`): drop secondary caches, keep focused frame. */
     BACKGROUND_LIGHT,
-    /** System memory pressure (`RUNNING_LOW` / `BACKGROUND` / `COMPLETE` / `onLowMemory`): drop all bitmap caches. */
+    /** Background memory pressure (`RUNNING_LOW`+ in background, `BACKGROUND` / `COMPLETE` / `onLowMemory`): drop all bitmap caches. */
     AGGRESSIVE_CLEAR_ALL,
   }
 
@@ -94,15 +100,19 @@ object CacheBudgetRules {
   fun shouldPrebuildGrayOnDisk(tier: PrepGrayTier): Boolean =
     tier == PrepGrayTier.PRIORITY_WITH_GRAY
 
-  fun resolveRamTrimAction(level: Int): RamTrimAction = when {
+  fun resolveRamTrimAction(level: Int, inForeground: Boolean = false): RamTrimAction = when {
     level >= TRIM_BACKGROUND -> RamTrimAction.AGGRESSIVE_CLEAR_ALL
-    level == TRIM_RUNNING_LOW || level == TRIM_RUNNING_CRITICAL -> RamTrimAction.AGGRESSIVE_CLEAR_ALL
+    level == TRIM_RUNNING_LOW || level == TRIM_RUNNING_CRITICAL ->
+      if (inForeground) RamTrimAction.FOREGROUND_TRIM_TO_WINDOW else RamTrimAction.AGGRESSIVE_CLEAR_ALL
     level == TRIM_UI_HIDDEN -> RamTrimAction.BACKGROUND_LIGHT
     else -> RamTrimAction.NONE
   }
 
   fun shouldTouchFile(lastModifiedMs: Long, nowMs: Long): Boolean =
     lastModifiedMs <= 0L || (nowMs - lastModifiedMs) >= TOUCH_THROTTLE_MS
+
+  fun shouldRequestHideSweep(lastSweepEpochMs: Long, nowMs: Long): Boolean =
+    lastSweepEpochMs <= 0L || (nowMs - lastSweepEpochMs) >= HIDE_SWEEP_MIN_INTERVAL_MS
 
   fun shouldClearWebViewCache(totalBytes: Long, trailerActive: Boolean): Boolean =
     !trailerActive && totalBytes > WEBVIEW_CACHE_THRESHOLD_BYTES

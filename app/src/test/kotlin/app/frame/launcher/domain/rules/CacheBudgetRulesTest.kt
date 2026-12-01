@@ -13,21 +13,30 @@ class CacheBudgetRulesTest {
   @Test
   fun resolveRamTrimAction_graduatedLevels() {
     assertEquals(CacheBudgetRules.RamTrimAction.NONE, CacheBudgetRules.resolveRamTrimAction(5))
+    assertEquals(CacheBudgetRules.RamTrimAction.NONE, CacheBudgetRules.resolveRamTrimAction(5, inForeground = true))
     assertEquals(
       CacheBudgetRules.RamTrimAction.BACKGROUND_LIGHT,
       CacheBudgetRules.resolveRamTrimAction(CacheBudgetRules.TRIM_UI_HIDDEN),
     )
     assertEquals(
       CacheBudgetRules.RamTrimAction.AGGRESSIVE_CLEAR_ALL,
-      CacheBudgetRules.resolveRamTrimAction(CacheBudgetRules.TRIM_RUNNING_LOW),
+      CacheBudgetRules.resolveRamTrimAction(CacheBudgetRules.TRIM_RUNNING_LOW, inForeground = false),
     )
     assertEquals(
       CacheBudgetRules.RamTrimAction.AGGRESSIVE_CLEAR_ALL,
-      CacheBudgetRules.resolveRamTrimAction(CacheBudgetRules.TRIM_RUNNING_CRITICAL),
+      CacheBudgetRules.resolveRamTrimAction(CacheBudgetRules.TRIM_RUNNING_CRITICAL, inForeground = false),
+    )
+    assertEquals(
+      CacheBudgetRules.RamTrimAction.FOREGROUND_TRIM_TO_WINDOW,
+      CacheBudgetRules.resolveRamTrimAction(CacheBudgetRules.TRIM_RUNNING_LOW, inForeground = true),
+    )
+    assertEquals(
+      CacheBudgetRules.RamTrimAction.FOREGROUND_TRIM_TO_WINDOW,
+      CacheBudgetRules.resolveRamTrimAction(CacheBudgetRules.TRIM_RUNNING_CRITICAL, inForeground = true),
     )
     assertEquals(
       CacheBudgetRules.RamTrimAction.AGGRESSIVE_CLEAR_ALL,
-      CacheBudgetRules.resolveRamTrimAction(CacheBudgetRules.TRIM_BACKGROUND),
+      CacheBudgetRules.resolveRamTrimAction(CacheBudgetRules.TRIM_BACKGROUND, inForeground = true),
     )
     assertEquals(
       CacheBudgetRules.RamTrimAction.AGGRESSIVE_CLEAR_ALL,
@@ -110,6 +119,24 @@ class CacheBudgetRulesTest {
     assertFalse(CacheBudgetRules.shouldClearWebViewCache(over, trailerActive = true))
     assertFalse(
       CacheBudgetRules.shouldClearWebViewCache(CacheBudgetRules.WEBVIEW_CACHE_THRESHOLD_BYTES, trailerActive = false),
+    )
+  }
+
+  @Test
+  fun shouldRequestHideSweep_enforcesCooldownAfterLastSweep() {
+    val t0 = 1_000_000L
+    assertTrue(CacheBudgetRules.shouldRequestHideSweep(lastSweepEpochMs = 0L, nowMs = t0))
+    assertFalse(
+      CacheBudgetRules.shouldRequestHideSweep(
+        lastSweepEpochMs = t0,
+        nowMs = t0 + CacheBudgetRules.HIDE_SWEEP_MIN_INTERVAL_MS - 1L,
+      ),
+    )
+    assertTrue(
+      CacheBudgetRules.shouldRequestHideSweep(
+        lastSweepEpochMs = t0,
+        nowMs = t0 + CacheBudgetRules.HIDE_SWEEP_MIN_INTERVAL_MS,
+      ),
     )
   }
 

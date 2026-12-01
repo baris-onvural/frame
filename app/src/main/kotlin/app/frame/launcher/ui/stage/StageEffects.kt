@@ -40,6 +40,7 @@ import app.frame.launcher.domain.rules.DockOrderRules
 import app.frame.launcher.domain.rules.LiveDataRules
 import app.frame.launcher.domain.rules.LogoSlotRules
 import app.frame.launcher.domain.rules.LogoSource
+import app.frame.launcher.domain.rules.MemoryPressureRules
 import app.frame.launcher.domain.rules.UpdateCheckRules
 import app.frame.launcher.domain.rules.uppercaseUiText
 import app.frame.launcher.domain.rules.warmMediaTitleLocales
@@ -459,10 +460,12 @@ private fun StageSearchAndBackdropEffects(
   }
 
   val canPrewarmLogos = state.prefsHydrated &&
+    state.firstFrameDrawn &&
     state.onboardingHostState.handledBootIntroCheck &&
     (!state.onboardingHostState.open || state.onboardingHostState.introFinished)
   LaunchedEffect(derived.homeItems, canPrewarmLogos) {
     if (!canPrewarmLogos) return@LaunchedEffect
+    state.liveCatalogRepository.prepQueue.awaitIdleGate()
     for (item in derived.homeItems) {
       if (!state.cinemaPlacements.containsKey(item.id)) {
         state.cinemaPlacements[item.id] = state.cinemaZoneAnalyzer.getOrAnalyze(item)
@@ -542,13 +545,8 @@ private fun StageSearchAndBackdropEffects(
     }
     withFrameNanos { }
     state.liveCatalogRepository.prepQueue.onFirstHomeFrameReady()
-    // §8.16 Engine prewarm: once per process, when the home screen is idle (same gate as the PrepQueue).
-    val prepQueue = state.liveCatalogRepository.prepQueue
-    while (isActive && !TrailerEnginePrewarm.gate.hasStarted) {
-      prepQueue.awaitIdleGate()
-      TrailerEnginePrewarm.runOnce(state.context) { prepQueue.isIdle() }
-    }
     // §8.7 Daily GitHub release check: at most once every 24 h when idle and online.
+    val prepQueue = state.liveCatalogRepository.prepQueue
     if (state.isDeviceOnline &&
       UpdateCheckRules.shouldRunDailyCheck(
         repoUrl = BuildConfig.REPO_URL,
@@ -630,7 +628,40 @@ private fun StageSearchAndBackdropEffects(
     }
   }
 
-  val memoryWindowReady = !state.onboardingHostState.open && !state.isScrubbing
+  // §8.16 Engine prewarm: runs in settled cinema mode (after IDLE_CINEMA_MS idle and CINEMA_MS
+  // transition) when memory is healthy; re-arms once after a screen-on wake.
+  LaunchedEffect(
+    state.firstFrameDrawn,
+    state.onboardingHostState.homeRiseComplete,
+    state.onboardingHostState.open,
+    state.cinemaMode,
+    cinemaTransitioningForPrep,
+  ) {
+    if (!state.firstFrameDrawn ||
+      !state.onboardingHostState.homeRiseComplete ||
+      state.onboardingHostState.open ||
+      !state.cinemaMode ||
+      cinemaTransitioningForPrep
+    ) {
+      return@LaunchedEffect
+    }
+    val prepQueue = state.liveCatalogRepository.prepQueue
+    val memoryMonitor = FrameAppGraph.get(state.context).memoryMonitor
+    while (isActive && TrailerEnginePrewarm.gate.needsPrewarm(memoryMonitor.lastWakeOrStartMs)) {
+      prepQueue.awaitIdleGate()
+      TrailerEnginePrewarm.runOnce(
+        context = state.context,
+        isIdle = { prepQueue.isIdle() && state.cinemaMode && !cinemaTransitioningForPrep },
+        isMemoryHealthy = { !memoryMonitor.isUnderPressure() },
+        lastWakeOrStartMs = memoryMonitor.lastWakeOrStartMs,
+      )
+      if (TrailerEnginePrewarm.gate.needsPrewarm(memoryMonitor.lastWakeOrStartMs)) {
+        delay(MemoryPressureRules.PRESSURE_POLL_MS)
+      }
+    }
+  }
+
+  val memoryWindowReady = !state.onboardingHostState.open && !state.isScrubbing && state.activityResumed
   LaunchedEffect(
     memoryWindowReady,
     derived.memoryWindowBackdropPaths,
@@ -706,6 +737,9 @@ private fun StageSearchAndBackdropEffects(
     }
     if (!state.syncTriggered) {
       state.syncTriggered = true
+      if (state.liveCatalog.items.isNotEmpty()) {
+        state.liveCatalogRepository.prepQueue.awaitIdleGate()
+      }
       state.liveCatalogRepository.syncIfEmptyOrStale()
     }
   }
@@ -1355,6 +1389,7 @@ private suspend fun analyzeStageLogoProfiles(
     // Dock apps and the first frame's provider row first, so the first home frame never shows names for logos.
     priorityIds.map { id -> async { analyzeOne(id) } }.awaitAll()
     state.priorityLogosReady = true
+    state.liveCatalogRepository.prepQueue.awaitIdleGate()
     order.drop(priorityIds.size).map { id -> async { analyzeOne(id) } }.awaitAll()
   }
   val analyzedIds = state.logoProfiles.keys.sorted().joinToString()

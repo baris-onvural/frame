@@ -58,6 +58,8 @@ What the script does:
 4. Sets Frame (`app.frame.launcher/.ui.screensaver.FrameDreamService`) as the system screensaver while preserving your previous screensaver settings.
 5. Optionally offers reversible package cleanup from `scripts/tv-cleanup.txt` (`-Yes` / `--yes` accepts defaults; `-SkipCleanup` / `--skip-cleanup` skips this prompt).
 
+> **Note:** If you uninstall and reinstall Frame, Android clears the ADB-granted permissions (`READ_TV_LISTINGS`, `PACKAGE_USAGE_STATS`, `SYSTEM_ALERT_WINDOW`). Re-run `setup-tv` after reinstalling.
+
 #### Restoring the stock launcher
 
 Nothing is deleted. To re-enable the stock Google TV home screen, restore your previous screensaver, and re-enable any disabled packages (recommended before a factory reset or major system update):

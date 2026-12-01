@@ -29,6 +29,31 @@ class TrailerEnginePrewarmTest {
   }
 
   @Test
+  fun prewarmDefersUnderMemoryPressureAndRunsWhenHealthy() {
+    val gate = TrailerPrewarmGate()
+    assertFalse(gate.tryStart(idle = true, memoryHealthy = false))
+    assertFalse(gate.hasStarted)
+    assertTrue(gate.tryStart(idle = true, memoryHealthy = true))
+    assertTrue(gate.hasStarted)
+    assertFalse(gate.tryStart(idle = true, memoryHealthy = true))
+  }
+
+  @Test
+  fun prewarmReArmsAfterScreenOnWake() {
+    val gate = TrailerPrewarmGate()
+    assertTrue(gate.needsPrewarm(lastWakeOrStartMs = 100L))
+    assertTrue(gate.tryStart(idle = true, memoryHealthy = true, nowMs = 200L, lastWakeOrStartMs = 100L))
+    assertFalse(gate.needsPrewarm(lastWakeOrStartMs = 100L))
+    assertFalse(gate.tryStart(idle = true, memoryHealthy = true, nowMs = 300L, lastWakeOrStartMs = 100L))
+
+    // Screen-on after previous prewarm re-arms once
+    assertTrue(gate.needsPrewarm(lastWakeOrStartMs = 500L))
+    assertTrue(gate.tryStart(idle = true, memoryHealthy = true, nowMs = 600L, lastWakeOrStartMs = 500L))
+    assertFalse(gate.needsPrewarm(lastWakeOrStartMs = 500L))
+    assertFalse(gate.tryStart(idle = true, memoryHealthy = true, nowMs = 700L, lastWakeOrStartMs = 500L))
+  }
+
+  @Test
   fun prewarmHtmlDefinesCallbackBeforeScriptTagAndUsesPlayerApiUrl() {
     val html = buildTrailerPrewarmHtml()
     val callback = html.indexOf("function onYouTubeIframeAPIReady")

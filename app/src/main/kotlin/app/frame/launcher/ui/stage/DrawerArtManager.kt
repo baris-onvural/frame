@@ -90,8 +90,11 @@ class DrawerArtManager(context: Context) {
   }
 
   fun trimMemory(action: CacheBudgetRules.RamTrimAction) {
-    if (action != CacheBudgetRules.RamTrimAction.NONE) {
-      synchronized(cacheLock) {
+    when (action) {
+      CacheBudgetRules.RamTrimAction.NONE -> Unit
+      CacheBudgetRules.RamTrimAction.FOREGROUND_TRIM_TO_WINDOW,
+      CacheBudgetRules.RamTrimAction.BACKGROUND_LIGHT,
+      CacheBudgetRules.RamTrimAction.AGGRESSIVE_CLEAR_ALL -> synchronized(cacheLock) {
         cache.evictAll()
       }
     }

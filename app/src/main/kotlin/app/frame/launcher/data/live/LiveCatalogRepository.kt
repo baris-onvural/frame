@@ -253,6 +253,7 @@ class LiveCatalogRepository(
     cacheDir = context.cacheDir,
   ),
   private val regionSnapshotRepository: RegionSnapshotRepository = RegionSnapshotRepository(context),
+  private val isMemoryPressure: () -> Boolean = { false },
 ) {
   private val json = Json {
     ignoreUnknownKeys = true
@@ -285,6 +286,7 @@ class LiveCatalogRepository(
   private val catalogDiskLock = Any()
 
   val prepQueue: PrepQueue = PrepQueue(
+    isMemoryPressure = isMemoryPressure,
     ops = object : PrepQueueOps {
       override suspend fun isDetailOnDisk(item: MediaItem): Boolean {
         val mt = item.mediaType ?: return true

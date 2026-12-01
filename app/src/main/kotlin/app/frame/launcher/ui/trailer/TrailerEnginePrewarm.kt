@@ -19,20 +19,32 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * §8.16 Engine prewarm gate: the hidden prewarm runs at most once per process and only while the home screen is
- * idle (the PrepQueue idle gate: no input, intro, cinema transition or trailer).
+ * §8.16 Engine prewarm gate: the hidden prewarm runs once per process (and once again after a
+ * screen-on wake) in settled cinema mode while the PrepQueue idle gate and system memory are healthy.
  */
 class TrailerPrewarmGate {
-  private var started = false
+  private var lastStartedAtMs: Long = Long.MIN_VALUE
 
   @get:Synchronized
-  val hasStarted: Boolean get() = started
+  val hasStarted: Boolean get() = lastStartedAtMs != Long.MIN_VALUE
 
-  /** True exactly once: the first call made while [idle]. */
   @Synchronized
-  fun tryStart(idle: Boolean): Boolean {
-    if (started || !idle) return false
-    started = true
+  fun needsPrewarm(lastWakeOrStartMs: Long = Long.MIN_VALUE): Boolean =
+    lastStartedAtMs == Long.MIN_VALUE || lastWakeOrStartMs > lastStartedAtMs
+
+  /**
+   * True on the first call while [idle] and [memoryHealthy], or once again after a screen-on
+   * wake (`lastWakeOrStartMs > lastStartedAtMs`).
+   */
+  @Synchronized
+  fun tryStart(
+    idle: Boolean,
+    memoryHealthy: Boolean = true,
+    nowMs: Long = 0L,
+    lastWakeOrStartMs: Long = Long.MIN_VALUE,
+  ): Boolean {
+    if (!needsPrewarm(lastWakeOrStartMs) || !idle || !memoryHealthy) return false
+    lastStartedAtMs = maxOf(nowMs, lastWakeOrStartMs)
     return true
   }
 }
@@ -81,11 +93,16 @@ object TrailerEnginePrewarm {
     }
   }
 
-  /** Call when the home screen is idle; no-op after the first run. Must be called from a coroutine on any thread. */
+  /** Call in settled cinema mode when memory is healthy; re-arms after a screen-on wake. */
   @SuppressLint("SetJavaScriptEnabled")
-  suspend fun runOnce(context: Context, isIdle: () -> Boolean) {
-    if (!gate.tryStart(isIdle())) return
+  suspend fun runOnce(
+    context: Context,
+    isIdle: () -> Boolean,
+    isMemoryHealthy: () -> Boolean = { true },
+    lastWakeOrStartMs: Long = Long.MIN_VALUE,
+  ) {
     val startMs = SystemClock.elapsedRealtime()
+    if (!gate.tryStart(idle = isIdle(), memoryHealthy = isMemoryHealthy(), nowMs = startMs, lastWakeOrStartMs = lastWakeOrStartMs)) return
     val startSinceProcMs = (startMs - android.os.Process.getStartElapsedRealtime()).coerceAtLeast(0L)
     Log.i(TrailerPlayerSpec.TAG, "prewarm start sinceProcessStartMs=$startSinceProcMs")
     withContext(Dispatchers.Main) {
