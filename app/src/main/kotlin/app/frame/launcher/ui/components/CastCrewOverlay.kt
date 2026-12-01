@@ -79,13 +79,19 @@ data class CastPanelPerson(
   val profilePath: String?,
 )
 
-private data class PortraitPair(
+internal data class PortraitPair(
   val gray: ImageBitmap,
   val color: ImageBitmap,
 )
 
-private const val PORTRAIT_WIDTH_PX = 176f
-private const val PORTRAIT_HEIGHT_PX = 264f
+internal object PortraitCardTokens {
+  const val WIDTH_PX = 176f
+  const val HEIGHT_PX = 264f
+  const val CORNER_OUTSET_PX = 12f
+}
+
+private const val PORTRAIT_WIDTH_PX = PortraitCardTokens.WIDTH_PX
+private const val PORTRAIT_HEIGHT_PX = PortraitCardTokens.HEIGHT_PX
 
 fun buildCastPanelPeople(
   item: MediaItem,
@@ -305,7 +311,7 @@ fun CastCrewOverlay(
   }
 }
 
-private suspend fun loadPortraitPair(
+internal suspend fun loadPortraitPair(
   cacheDir: File,
   httpClient: HttpClient,
   profilePath: String,

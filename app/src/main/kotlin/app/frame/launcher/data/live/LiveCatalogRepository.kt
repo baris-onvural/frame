@@ -254,6 +254,9 @@ class LiveCatalogRepository(
   ),
   private val regionSnapshotRepository: RegionSnapshotRepository = RegionSnapshotRepository(context),
   private val isMemoryPressure: () -> Boolean = { false },
+  private val onPrepPassStarted: () -> Unit = {},
+  private val onPrepPassFinished: (Long) -> Unit = {},
+  private val onTmdbDailyReport: (Map<String, Int>) -> Unit = {},
 ) {
   private val json = Json {
     ignoreUnknownKeys = true
@@ -263,7 +266,11 @@ class LiveCatalogRepository(
   private val historyStore = CatalogHistoryStore(context.filesDir)
   private val freshnessTracker = TvFreshnessTracker(context.filesDir)
   private val tvReader = TvProviderReader(context, providerMapRepository, freshnessTracker)
-  private val tmdbClient = TmdbClient(httpClient)
+  private val tmdbClient = TmdbClient(
+    httpClient = httpClient,
+    filesDir = context.filesDir,
+    onDailyReport = onTmdbDailyReport,
+  )
   private val traktCacheStore = TraktCacheStore(context.filesDir, traktClient)
   private val builder: LiveCatalogBuilder by lazy {
     LiveCatalogBuilder(
@@ -279,6 +286,10 @@ class LiveCatalogRepository(
   private val syncMutex = Mutex()
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+  init {
+    scope.launch { tmdbClient.flushDailyRequestReport() }
+  }
+
   private val _catalogFlow = MutableStateFlow(LiveCatalog(tmdbEnabled = tmdbClient.isConfigured))
   val catalogFlow: StateFlow<LiveCatalog> = _catalogFlow.asStateFlow()
   private val catalogRevision = AtomicLong(0L)
@@ -287,6 +298,8 @@ class LiveCatalogRepository(
 
   val prepQueue: PrepQueue = PrepQueue(
     isMemoryPressure = isMemoryPressure,
+    onPassStarted = onPrepPassStarted,
+    onPassFinished = onPrepPassFinished,
     ops = object : PrepQueueOps {
       override suspend fun isDetailOnDisk(item: MediaItem): Boolean {
         val mt = item.mediaType ?: return true
@@ -1443,6 +1456,155 @@ class LiveCatalogRepository(
     )
   }
 
+  private val textSearchCacheLock = Any()
+  private val textSearchSessionCache = object : LinkedHashMap<String, List<app.frame.launcher.domain.rules.SearchRules.TmdbSearchEntry>>(
+    32,
+    0.75f,
+    true,
+  ) {
+    override fun removeEldestEntry(
+      eldest: MutableMap.MutableEntry<String, List<app.frame.launcher.domain.rules.SearchRules.TmdbSearchEntry>>?,
+    ): Boolean = size > 32
+  }
+
+  private val searchEnrichedCacheLock = Any()
+  private val searchEnrichedSessionCache = object : LinkedHashMap<String, Pair<MediaItem, Boolean>>(
+    256,
+    0.75f,
+    true,
+  ) {
+    override fun removeEldestEntry(
+      eldest: MutableMap.MutableEntry<String, Pair<MediaItem, Boolean>>?,
+    ): Boolean = size > 256
+  }
+  @Volatile private var lastSearchEnrichedLanguageSig: String = ""
+
+  @Volatile private var lastTextSearchLanguageSig: String = ""
+
+  private fun textSearchCacheKey(query: String, languageSig: String): String {
+    val folded = app.frame.launcher.domain.rules.SearchRules.foldSearchText(query.trim(), tmdbClient.systemLocale())
+    return "$folded|$languageSig"
+  }
+
+  internal fun peekTextSearchCache(query: String): List<app.frame.launcher.domain.rules.SearchRules.TmdbSearchEntry>? {
+    val sig = lastTextSearchLanguageSig
+    if (query.isBlank() || sig.isEmpty()) return null
+    val key = textSearchCacheKey(query, sig)
+    return synchronized(textSearchCacheLock) { textSearchSessionCache[key] }
+  }
+
+  internal fun peekEnrichedSearchItem(item: MediaItem): Pair<MediaItem, Boolean>? {
+    val dedupeKey = app.frame.launcher.domain.rules.SearchRules.tmdbDedupeKey(item) ?: return null
+    val sig = lastSearchEnrichedLanguageSig
+    if (sig.isEmpty()) return null
+    return synchronized(searchEnrichedCacheLock) { searchEnrichedSessionCache["$dedupeKey|$sig"] }
+  }
+
+  internal suspend fun searchTmdbMulti(
+    query: String,
+    reason: String = "typed_pause",
+  ): List<app.frame.launcher.domain.rules.SearchRules.TmdbSearchEntry>? = withContext(Dispatchers.IO) {
+    val trimmed = query.trim()
+    val locale = tmdbClient.systemLocale()
+    val folded = app.frame.launcher.domain.rules.SearchRules.foldSearchText(trimmed, locale)
+    if (folded.length < app.frame.launcher.domain.rules.SearchRules.MIN_TMDB_QUERY_LENGTH) {
+      return@withContext emptyList()
+    }
+    val prefs = framePreferences.stateFlow.first()
+    val choices = prefs.resolvedLanguageChoices(locale.toLanguageTag())
+    val languageSig = "${choices.uiLanguage}|${choices.titleLanguage}|${choices.summaryLanguage}"
+    lastTextSearchLanguageSig = languageSig
+    val key = textSearchCacheKey(trimmed, languageSig)
+    synchronized(textSearchCacheLock) { textSearchSessionCache[key] }?.let { cached ->
+      runCatching {
+        Log.i(LiveDataRules.LOG_TAG_SEARCH, "search_multi reason=cache_hit queryLen=${folded.length} count=${cached.size}")
+      }
+      return@withContext cached
+    }
+
+    runCatching {
+      Log.i(LiveDataRules.LOG_TAG_SEARCH, "search_multi reason=$reason queryLen=${folded.length}")
+    }
+    val result = builder.searchTmdbMulti(query = trimmed, choices = choices)
+    if (!result.fromNetwork) return@withContext null
+    synchronized(textSearchCacheLock) {
+      textSearchSessionCache[key] = result.entries
+    }
+    result.entries
+  }
+
+  suspend fun enrichSearchItems(
+    items: List<MediaItem>,
+    dockAppOrder: List<String>,
+  ): Pair<List<MediaItem>, Set<String>> = withContext(Dispatchers.IO) {
+    if (items.isEmpty()) return@withContext emptyList<MediaItem>() to emptySet()
+    val prefs = framePreferences.stateFlow.first()
+    val choices = prefs.resolvedLanguageChoices(tmdbClient.systemLocale().toLanguageTag())
+    val languageSig = "${choices.uiLanguage}|${choices.titleLanguage}|${choices.summaryLanguage}|${dockAppOrder.joinToString(",")}"
+    synchronized(searchEnrichedCacheLock) {
+      if (lastSearchEnrichedLanguageSig != languageSig) {
+        searchEnrichedSessionCache.clear()
+        lastSearchEnrichedLanguageSig = languageSig
+      }
+    }
+
+    val cachedByKey = mutableMapOf<String, Pair<MediaItem, Boolean>>()
+    val toFetch = mutableListOf<MediaItem>()
+    for (item in items) {
+      val dedupeKey = app.frame.launcher.domain.rules.SearchRules.tmdbDedupeKey(item)
+      val cached = dedupeKey?.let {
+        synchronized(searchEnrichedCacheLock) { searchEnrichedSessionCache["$it|$languageSig"] }
+      }
+      if (cached != null) {
+        cachedByKey[item.id] = cached
+      } else {
+        toFetch += item
+      }
+    }
+
+    val fetchedById = mutableMapOf<String, MediaItem>()
+    val fetchedNotInApps = mutableSetOf<String>()
+    if (toFetch.isNotEmpty()) {
+      val installedPackages = queryInstalledTvPackages()
+      val priorities = _catalogFlow.value.regionProviderPriorities
+        .ifEmpty { runCatching { fetchRegionPriorities() }.getOrDefault(emptyMap()) }
+      val (enriched, notInApps) = builder.enrichPersonResultItems(
+        items = toFetch,
+        installedPackages = installedPackages,
+        dockAppOrder = dockAppOrder,
+        choices = choices,
+        regionPriorities = priorities,
+        markEmptyProvidersAsNotInApps = true,
+      )
+      synchronized(searchEnrichedCacheLock) {
+        for (item in enriched) {
+          val isNotInApps = item.id in notInApps
+          fetchedById[item.id] = item
+          if (isNotInApps) fetchedNotInApps += item.id
+          val dedupeKey = app.frame.launcher.domain.rules.SearchRules.tmdbDedupeKey(item)
+          if (dedupeKey != null) {
+            searchEnrichedSessionCache["$dedupeKey|$languageSig"] = item to isNotInApps
+          }
+        }
+      }
+    }
+
+    val outItems = items.map { item ->
+      cachedByKey[item.id]?.first ?: fetchedById[item.id] ?: item
+    }
+    val outNotInApps = buildSet {
+      for (item in items) {
+        val cached = cachedByKey[item.id]
+        if (cached != null) {
+          if (cached.second) add(cached.first.id)
+        } else if (item.id in fetchedNotInApps) {
+          add(item.id)
+        }
+      }
+    }
+    outItems to outNotInApps
+  }
+
   suspend fun enrichPersonItems(
     items: List<MediaItem>,
     dockAppOrder: List<String>,
@@ -1458,6 +1620,7 @@ class LiveCatalogRepository(
       dockAppOrder = dockAppOrder,
       choices = choices,
       regionPriorities = priorities,
+      markEmptyProvidersAsNotInApps = true,
     )
   }
 

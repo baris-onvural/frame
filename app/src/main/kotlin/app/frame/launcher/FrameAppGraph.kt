@@ -17,6 +17,7 @@ import app.frame.launcher.data.trakt.TraktClient
 import app.frame.launcher.domain.rules.CacheBudgetRules
 import app.frame.launcher.domain.rules.CinemaZoneAnalyzer
 import app.frame.launcher.domain.rules.LogoAnalyzer
+import app.frame.launcher.telemetry.FrameTelemetry
 import app.frame.launcher.ui.backdrop.BackdropManager
 import app.frame.launcher.ui.stage.ClearLogoManager
 import app.frame.launcher.ui.stage.DrawerArtManager
@@ -45,11 +46,42 @@ class FrameAppGraph private constructor(private val appContext: Context) {
   }
 
   val framePreferences: FramePreferences by lazy { FramePreferences(appContext) }
-  val memoryMonitor: SystemMemoryMonitor by lazy { SystemMemoryMonitor(appContext) }
+  private val telemetryLazy = lazy { FrameTelemetry(appContext, framePreferences) }
+  val telemetry: FrameTelemetry get() = telemetryLazy.value
+  val memoryMonitor: SystemMemoryMonitor by lazy {
+    SystemMemoryMonitor(
+      context = appContext,
+      onGateTransition = { reason ->
+        if (telemetryLazy.isInitialized()) {
+          if (reason != null) {
+            telemetry.setCustomKey("mem_gate_reason", reason.name)
+            telemetry.startNamedTrace("frame_mem_gate_block", mapOf("reason" to reason.name))
+          } else {
+            telemetry.stopNamedTrace("frame_mem_gate_block")
+          }
+        }
+      },
+    )
+  }
   val wakeController: FrameWakeController by lazy {
     FrameWakeController(
       appContext = appContext,
       onScreenOnCallback = { memoryMonitor.onWakeOrScreenOn() },
+      onWakeTraceStart = {
+        if (telemetryLazy.isInitialized()) {
+          telemetry.startNamedTrace("wake_to_first_intro_frame")
+        }
+      },
+      onWakeTraceStop = { reason ->
+        if (telemetryLazy.isInitialized()) {
+          telemetry.stopNamedTrace("wake_to_first_intro_frame", attributes = mapOf("reason" to reason))
+        }
+      },
+      onWakeTraceCancel = {
+        if (telemetryLazy.isInitialized()) {
+          telemetry.cancelNamedTrace("wake_to_first_intro_frame")
+        }
+      },
     )
   }
   val introReelStore: IntroReelStore by lazy {
@@ -97,6 +129,19 @@ class FrameAppGraph private constructor(private val appContext: Context) {
       traktClient = traktClient,
       introReelStore = introReelStore,
       isMemoryPressure = { memoryMonitor.isUnderPressure() },
+      onPrepPassStarted = {
+        if (telemetryLazy.isInitialized()) {
+          telemetry.startNamedTrace("prep_queue_pass")
+        }
+      },
+      onPrepPassFinished = { durationMs ->
+        if (telemetryLazy.isInitialized()) {
+          telemetry.stopNamedTrace("prep_queue_pass", metrics = mapOf("duration_ms" to durationMs))
+        }
+      },
+      onTmdbDailyReport = { counts ->
+        telemetry.logEvent("tmdb_requests_daily", counts)
+      },
     )
   }
   val liveCatalogRepository: LiveCatalogRepository get() = liveCatalogRepositoryLazy.value
@@ -142,6 +187,9 @@ class FrameAppGraph private constructor(private val appContext: Context) {
     if (logoAnalyzerLazy.isInitialized()) logoAnalyzerLazy.value.trimMemory(action)
     if (cinemaZoneAnalyzerLazy.isInitialized()) cinemaZoneAnalyzerLazy.value.trimMemory(action)
     Log.i(CacheBudgetRules.TAG, "trimMemory level=$level fg=$foreground action=$action")
+    if (telemetryLazy.isInitialized()) {
+      telemetry.recordTrimMemory(level, foreground)
+    }
     if (level == CacheBudgetRules.TRIM_UI_HIDDEN) sweepDiskCacheOnHide()
   }
 

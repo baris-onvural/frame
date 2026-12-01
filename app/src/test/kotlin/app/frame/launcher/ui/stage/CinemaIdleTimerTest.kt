@@ -253,5 +253,21 @@ class CinemaIdleTimerTest {
       isEmptyFrameActive = false,
     )
     assertEquals(CinemaIdleDecision.Disabled, CinemaIdlePolicy.evaluate(preRiseCtx, 0L, 120_000L))
+
+    // The standalone Data notice after an update (TV, 2026-12-01: cinema closed it after 60 s) is blocking.
+    val dataNoticeCtx = CinemaIdlePolicy.fromStageState(
+      prefsHydrated = true,
+      firstHomeFrameSettled = true,
+      activityResumed = true,
+      onboardingOpen = true,
+      editStep = SetupStepId.DATA,
+      homeRiseComplete = true,
+      cinemaMode = false,
+      trailerOpen = false,
+      isPanelOpen = false,
+      isEmptyFrameActive = false,
+    )
+    assertTrue(dataNoticeCtx.onboardingOpen)
+    assertEquals(CinemaIdleDecision.Disabled, CinemaIdlePolicy.evaluate(dataNoticeCtx, 0L, 600_000L))
   }
 }

@@ -16,6 +16,7 @@ import app.frame.launcher.domain.rules.MemoryPressureRules
  */
 class SystemMemoryMonitor(
   context: Context,
+  private val onGateTransition: (MemoryPressureRules.BlockReason?) -> Unit = {},
 ) {
   private val activityManager =
     context.applicationContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
@@ -63,6 +64,7 @@ class SystemMemoryMonitor(
           "gate=open availMb=$availMb thresholdMb=$threshMb"
         },
       )
+      onGateTransition(reason)
     }
     return reason
   }

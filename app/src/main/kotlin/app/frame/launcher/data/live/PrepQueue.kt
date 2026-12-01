@@ -144,6 +144,8 @@ class PrepQueue(
   private val pressurePollDelayMs: Long = MemoryPressureRules.PRESSURE_POLL_MS,
   private val debugLoggingEnabled: Boolean = BuildConfig.DEBUG,
   private val logger: (String) -> Unit = { msg -> Log.i(TAG, msg) },
+  private val onPassStarted: () -> Unit = {},
+  private val onPassFinished: (durationMs: Long) -> Unit = {},
 ) {
   private val scope = CoroutineScope(SupervisorJob() + dispatcher)
   private val downloadSemaphore = Semaphore(MAX_CONCURRENT_DOWNLOADS)
@@ -365,6 +367,7 @@ class PrepQueue(
 
   private suspend fun runPass(initialSize: Int) {
     logDebug("queue start size=$initialSize")
+    onPassStarted()
     val passStartMs = clockMs()
     val preparedCount = AtomicInteger(0)
     val networkCount = AtomicInteger(0)
@@ -389,6 +392,7 @@ class PrepQueue(
       flushEnriched()
       val totalMs = (clockMs() - passStartMs).coerceAtLeast(0L)
       logDebug("queue end prepared=${preparedCount.get()} network=${networkCount.get()} ms=$totalMs")
+      onPassFinished(totalMs)
       if (completed && preparedCount.get() > 0) {
         completedPassCount.update { it + 1 }
       }
@@ -611,7 +615,7 @@ class PrepQueue(
 
   companion object {
     const val TAG = "FramePrep"
-    const val INPUT_RESUME_DELAY_MS = 1500L
+    const val INPUT_RESUME_DELAY_MS = LiveDataRules.INPUT_RESUME_DELAY_MS
     const val MAX_CONCURRENT_DOWNLOADS = 2
     const val MAX_CONCURRENT_DECODES = 1
     const val CHANNEL_HEAD_ROUND_ROBIN_COUNT = 3

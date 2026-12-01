@@ -13,6 +13,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.annotation.Keep
+import app.frame.launcher.FrameAppGraph
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -105,6 +106,8 @@ object TrailerEnginePrewarm {
     if (!gate.tryStart(idle = isIdle(), memoryHealthy = isMemoryHealthy(), nowMs = startMs, lastWakeOrStartMs = lastWakeOrStartMs)) return
     val startSinceProcMs = (startMs - android.os.Process.getStartElapsedRealtime()).coerceAtLeast(0L)
     Log.i(TrailerPlayerSpec.TAG, "prewarm start sinceProcessStartMs=$startSinceProcMs")
+    val telemetry = FrameAppGraph.getIfInitialized()?.telemetry
+    telemetry?.startNamedTrace("trailer_prewarm")
     withContext(Dispatchers.Main) {
       val ready = CompletableDeferred<Boolean>()
       val wv = runCatching {
@@ -133,6 +136,7 @@ object TrailerEnginePrewarm {
       }.getOrNull()
       if (wv == null) {
         Log.w(TrailerPlayerSpec.TAG, "prewarm failed: WebView creation")
+        telemetry?.cancelNamedTrace("trailer_prewarm")
         return@withContext
       }
       val result = withTimeoutOrNull(TrailerPlayerSpec.PREWARM_TIMEOUT_MS) { ready.await() }
@@ -147,9 +151,15 @@ object TrailerEnginePrewarm {
       runCatching { wv.loadUrl("about:blank") }
       runCatching { wv.removeJavascriptInterface(TrailerPlayerSpec.PREWARM_BRIDGE_NAME) }
       runCatching { wv.destroy() }
+      val durationMs = SystemClock.elapsedRealtime() - startMs
       Log.i(
         TrailerPlayerSpec.TAG,
-        "prewarm done startSinceProcMs=$startSinceProcMs ms=${SystemClock.elapsedRealtime() - startMs} apiReady=$apiReady reason=$reason",
+        "prewarm done startSinceProcMs=$startSinceProcMs ms=$durationMs apiReady=$apiReady reason=$reason",
+      )
+      telemetry?.stopNamedTrace(
+        name = "trailer_prewarm",
+        attributes = mapOf("api_ready" to apiReady.toString(), "reason" to reason),
+        metrics = mapOf("duration_ms" to durationMs),
       )
     }
   }

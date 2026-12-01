@@ -1366,6 +1366,17 @@ private fun SystemAboutPanelSection(
         style = FrameTypography.emptyBody,
       )
     }
+
+    Spacer(modifier = Modifier.height(pxToDp(10f)))
+    val privacyUrl = if (BuildConfig.REPO_URL.isNotBlank()) {
+      "${BuildConfig.REPO_URL.trimEnd('/')}/blob/main/PRIVACY.md"
+    } else {
+      "github.com/baris-onvural/frame/blob/main/PRIVACY.md"
+    }
+    Text(
+      text = stringResource(R.string.about_telemetry, privacyUrl),
+      style = FrameTypography.emptyBody,
+    )
   }
 }
 

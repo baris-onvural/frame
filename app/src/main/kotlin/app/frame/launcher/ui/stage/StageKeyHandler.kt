@@ -28,6 +28,12 @@ private fun handleStagePreviewKeyEvent(
   native: KeyEvent,
 ): Boolean {
   val code = native.keyCode
+  if (state.searchOpen) {
+    Log.i(
+      STAGE_TAG,
+      "searchKeyEvent key=${KeyEvent.keyCodeToString(code)} action=${native.action} repeat=${native.repeatCount}",
+    )
+  }
   if (code == KeyEvent.KEYCODE_MENU) {
     Log.i(
       STAGE_TAG,
@@ -62,7 +68,14 @@ private fun handleStagePreviewKeyEvent(
   state.recordUserInteraction()
 
   if (state.cinemaMode) {
+    val exitTarget = app.frame.launcher.domain.rules.CinemaReturnRules.resolveCinemaKeyExit(
+      isBackKey = code == KeyEvent.KEYCODE_BACK,
+      hasSavedSearch = state.savedSearchForCinemaReturn,
+    )
     state.exitCinemaMode()
+    if (exitTarget == app.frame.launcher.domain.rules.CinemaReturnRules.CinemaExitTarget.RESTORE_SEARCH) {
+      state.restoreSearchFromCinema()
+    }
     return true
   }
 
@@ -230,12 +243,16 @@ private fun handleKeyDownAction(
   code: Int,
 ): Boolean {
   return when (code) {
-    KeyEvent.KEYCODE_SEARCH -> {
+    KeyEvent.KEYCODE_SEARCH, KeyEvent.KEYCODE_VOICE_ASSIST -> {
       if (!state.searchOpen) {
         state.openSearch(null)
+        if (code == KeyEvent.KEYCODE_VOICE_ASSIST) {
+          state.launchVoiceSearch()
+        }
         true
       } else {
-        false
+        state.launchVoiceSearch()
+        true
       }
     }
     KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> handleDpadLeftRight(state, derived, code)
@@ -312,11 +329,24 @@ private fun handleDpadDown(state: StageStateHolder, derived: StageDerivedState):
       }
     }
     state.searchOpen && state.searchZone == SearchZone.KEYBOARD -> {
-      if (derived.searchResults.isNotEmpty()) {
-        state.searchZone = SearchZone.RESULTS
-        state.searchResultIndex = 0
-      } else {
-        state.searchEmptyBump.trigger(state.coroutineScope, 0f, 0.4f * bump, state.reducedMotion)
+      when (
+        val move = app.frame.launcher.domain.rules.SearchKeyboardRules.moveInGrid(
+          tokens = derived.searchKeyboardFocusable,
+          currentIndex = state.searchKeyIndex,
+          direction = app.frame.launcher.domain.rules.SearchGridDirection.DOWN,
+          hasResults = derived.searchResults.isNotEmpty(),
+        )
+      ) {
+        is app.frame.launcher.domain.rules.SearchGridMoveResult.MoveToKey -> {
+          state.searchKeyIndex = move.index
+        }
+        app.frame.launcher.domain.rules.SearchGridMoveResult.MoveToResults -> {
+          state.searchZone = SearchZone.RESULTS
+          state.searchResultIndex = 0
+        }
+        is app.frame.launcher.domain.rules.SearchGridMoveResult.Bump -> {
+          state.searchEmptyBump.trigger(state.coroutineScope, 0f, move.dyFactor * bump, state.reducedMotion)
+        }
       }
     }
     state.searchOpen && state.searchZone == SearchZone.RESULTS -> {
@@ -407,7 +437,22 @@ private fun handleDpadUp(state: StageStateHolder, derived: StageDerivedState): B
       if (state.searchZone == SearchZone.RESULTS && state.searchPersonId == null) {
         state.searchZone = SearchZone.KEYBOARD
       } else if (state.searchZone == SearchZone.KEYBOARD) {
-        state.searchKeyboardRowBump.trigger(state.coroutineScope, 0f, -0.4f * bump, state.reducedMotion)
+        when (
+          val move = app.frame.launcher.domain.rules.SearchKeyboardRules.moveInGrid(
+            tokens = derived.searchKeyboardFocusable,
+            currentIndex = state.searchKeyIndex,
+            direction = app.frame.launcher.domain.rules.SearchGridDirection.UP,
+            hasResults = derived.searchResults.isNotEmpty(),
+          )
+        ) {
+          is app.frame.launcher.domain.rules.SearchGridMoveResult.MoveToKey -> {
+            state.searchKeyIndex = move.index
+          }
+          app.frame.launcher.domain.rules.SearchGridMoveResult.MoveToResults -> Unit
+          is app.frame.launcher.domain.rules.SearchGridMoveResult.Bump -> {
+            state.searchKeyboardRowBump.trigger(state.coroutineScope, 0f, move.dyFactor * bump, state.reducedMotion)
+          }
+        }
       } else {
         state.searchRailBump.trigger(state.coroutineScope, 0f, -0.4f * bump, state.reducedMotion)
       }
@@ -479,7 +524,7 @@ private fun handleDpadCenterDown(state: StageStateHolder, derived: StageDerivedS
     state.castPanelItem != null || state.contentMenuItem != null -> false
     state.searchOpen && state.searchZone == SearchZone.RESULTS -> {
       val item = derived.focusedSearchItem
-      item != null && item.id !in derived.notInAppsById && !item.trailerKey.isNullOrBlank()
+      item != null && item.mediaType != "person" && item.id !in derived.notInAppsById && !item.trailerKey.isNullOrBlank()
     }
     state.appsModalOpen -> state.drawerMenuApp == null && state.appsModalIndex in derived.drawerApps.indices
     state.systemBandOpen || state.contextMenuApp != null || state.dockMoving -> false
@@ -550,7 +595,11 @@ private fun handleDpadCenterDown(state: StageStateHolder, derived: StageDerivedS
 private fun handleBackKey(state: StageStateHolder, derived: StageDerivedState): Boolean {
   return when {
     state.searchOpen && state.searchPersonId != null -> {
-      state.closeSearch()
+      if (state.returnToTextSearchOnPersonBack) {
+        state.exitPersonSearchToTextSearch()
+      } else {
+        state.closeSearch()
+      }
       true
     }
     state.searchOpen && state.searchZone == SearchZone.RESULTS -> {
@@ -614,6 +663,10 @@ private fun handleBackKey(state: StageStateHolder, derived: StageDerivedState): 
       state.prioritizeRowItems(derived.homeItems.map { it.id }, state.homeIndex)
       true
     }
+    app.frame.launcher.domain.rules.CinemaReturnRules.shouldRestoreSearchOnHomeBack(state.savedSearchForCinemaReturn) -> {
+      state.restoreSearchFromCinema()
+      true
+    }
     else -> {
       state.infoBump.trigger(state.coroutineScope, 0f, 0.3f * state.bump12Px, state.reducedMotion)
       true
@@ -641,11 +694,29 @@ private fun stepHorizontal(
     }
     state.searchOpen -> {
       if (state.searchZone == SearchZone.KEYBOARD) {
-        val target = state.searchKeyIndex + delta
-        if (target in 0..derived.searchKeyboardFocusable.lastIndex) {
-          state.searchKeyIndex = target
+        val dir = if (delta > 0) {
+          app.frame.launcher.domain.rules.SearchGridDirection.RIGHT
         } else {
-          state.searchKeyBump.trigger(state.coroutineScope, delta * bump, 0f, state.reducedMotion)
+          app.frame.launcher.domain.rules.SearchGridDirection.LEFT
+        }
+        when (
+          val move = app.frame.launcher.domain.rules.SearchKeyboardRules.moveInGrid(
+            tokens = derived.searchKeyboardFocusable,
+            currentIndex = state.searchKeyIndex,
+            direction = dir,
+            hasResults = derived.searchResults.isNotEmpty(),
+          )
+        ) {
+          is app.frame.launcher.domain.rules.SearchGridMoveResult.MoveToKey -> {
+            state.searchKeyIndex = move.index
+          }
+          app.frame.launcher.domain.rules.SearchGridMoveResult.MoveToResults -> {
+            state.searchZone = SearchZone.RESULTS
+            state.searchResultIndex = 0
+          }
+          is app.frame.launcher.domain.rules.SearchGridMoveResult.Bump -> {
+            state.searchKeyBump.trigger(state.coroutineScope, move.dxFactor * bump, 0f, state.reducedMotion)
+          }
         }
       } else if (derived.searchResults.isNotEmpty()) {
         val target = state.searchResultIndex + delta
@@ -759,13 +830,36 @@ private fun handleCenterPress(state: StageStateHolder, derived: StageDerivedStat
     }
     state.searchOpen -> {
       if (state.searchZone == SearchZone.KEYBOARD) {
-        val tok = derived.searchKeyboardFocusable.getOrNull(state.searchKeyIndex)?.value ?: return
-        if (!(tok == " " && (state.searchQuery.isEmpty() || state.searchQuery.endsWith(" ")))) {
-          state.searchQuery += tok
-          state.searchResultIndex = 0
+        val tok = derived.searchKeyboardFocusable.getOrNull(state.searchKeyIndex) ?: return
+        when (tok.kind) {
+          app.frame.launcher.domain.rules.SearchKeyKind.MIC -> state.launchVoiceSearch()
+          app.frame.launcher.domain.rules.SearchKeyKind.DELETE -> {
+            if (state.searchQuery.isNotEmpty()) {
+              state.searchQuery = state.searchQuery.dropLast(1)
+              state.searchResultIndex = 0
+            }
+          }
+          app.frame.launcher.domain.rules.SearchKeyKind.SPACE,
+          app.frame.launcher.domain.rules.SearchKeyKind.CHAR -> {
+            val ch = tok.value ?: return
+            if (!(ch == " " && (state.searchQuery.isEmpty() || state.searchQuery.endsWith(" ")))) {
+              state.searchQuery += ch
+              state.searchResultIndex = 0
+            }
+          }
         }
       } else {
         val item = derived.focusedSearchItem ?: return
+        if (item.mediaType == "person") {
+          val pid = item.tmdbId ?: return
+          state.openPersonSearchFromSearch(
+            personId = pid,
+            personName = item.title,
+            preferDirectorFirst = item.line.equals("Directing", ignoreCase = true),
+            visibleApps = derived.visibleApps,
+          )
+          return
+        }
         val inApps = item.id !in derived.notInAppsById
         if (inApps) {
           state.launchMediaItem(item, derived.visibleApps)

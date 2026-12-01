@@ -835,8 +835,8 @@ class BackdropManager(
   }
 
   /**
-   * Lightweight parallel-safe w780 thumbnail loader for Search result cards (300×169 px).
-   * Never contends on [loadMutex] or downloads 4K "original" assets.
+   * Lightweight parallel-safe w342 poster/tile loader for Search portrait cards (176×264 px).
+   * Decodes at card size (§11.6 budget) and never contends on [loadMutex].
    */
   suspend fun loadSearchTileBackdrop(path: String): ImageBitmap? {
     if (path.isBlank()) return null
@@ -847,26 +847,66 @@ class BackdropManager(
       currentCoroutineContext().ensureActive()
       if (tFile.exists() && tFile.length() > 0L) {
         touchIfStale(tFile)
-        readBitmap(tFile)?.let { return@withContext it }
+        decodeSampledTileFile(tFile)?.let { return@withContext it }
       }
-      val url = TmdbImages.url(path, "w780")
+      val url = TmdbImages.url(path, "w342")
       val bytes = runCatching {
         httpClient.get(url).body<ByteArray>()
       }.getOrElse { e ->
         currentCoroutineContext().ensureActive()
-        Log.w(TAG, "Tile w780 download failed ($url): ${e.message}")
+        Log.w(TAG, "Tile w342 download failed ($url): ${e.message}")
         return@withContext null
       }
       if (bytes.isEmpty()) return@withContext null
       runCatching { FileOutputStream(tFile).use { it.write(bytes) } }
-      val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 }
-      val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts) ?: return@withContext null
-      bmp.prepareToDraw()
-      bmp.asImageBitmap()
+      decodeSampledTileBytes(bytes)
     } ?: return null
 
     tileMemory.put(path, decoded)
     return decoded
+  }
+
+  private fun decodeSampledTileFile(file: File): ImageBitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.absolutePath, bounds)
+    val sample = calculateTileSampleSize(bounds.outWidth, bounds.outHeight, 176, 264)
+    val opts = BitmapFactory.Options().apply {
+      inSampleSize = sample
+      inPreferredConfig = Bitmap.Config.ARGB_8888
+    }
+    val raw = BitmapFactory.decodeFile(file.absolutePath, opts) ?: return null
+    return fitTileBitmap(raw)
+  }
+
+  private fun decodeSampledTileBytes(bytes: ByteArray): ImageBitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    val sample = calculateTileSampleSize(bounds.outWidth, bounds.outHeight, 176, 264)
+    val opts = BitmapFactory.Options().apply {
+      inSampleSize = sample
+      inPreferredConfig = Bitmap.Config.ARGB_8888
+    }
+    val raw = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts) ?: return null
+    return fitTileBitmap(raw)
+  }
+
+  private fun calculateTileSampleSize(outW: Int, outH: Int, reqW: Int, reqH: Int): Int {
+    var sample = 1
+    if (outH > reqH || outW > reqW) {
+      var halfH = outH / 2
+      var halfW = outW / 2
+      while (halfH / sample >= reqH && halfW / sample >= reqW) {
+        sample *= 2
+      }
+    }
+    return sample
+  }
+
+  private fun fitTileBitmap(raw: Bitmap): ImageBitmap {
+    val fitted = scaleToFitMax(raw, 176, 264)
+    if (fitted !== raw) raw.recycle()
+    fitted.prepareToDraw()
+    return fitted.asImageBitmap()
   }
 
   private suspend fun fetchRawImageBytes(
@@ -913,5 +953,5 @@ class BackdropManager(
 
   private fun grayFile(path: String): File = File(grayDir, "${safeName(path)}_bw1080.l8")
 
-  private fun tileFile(path: String): File = File(tileDir, "${safeName(path)}_w780.jpg")
+  private fun tileFile(path: String): File = File(tileDir, "${safeName(path)}_w342.jpg")
 }

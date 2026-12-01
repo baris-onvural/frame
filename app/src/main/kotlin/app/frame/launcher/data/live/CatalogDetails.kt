@@ -5,6 +5,7 @@ import app.frame.launcher.data.SetupLanguageChoices
 import app.frame.launcher.data.model.AppEntry
 import app.frame.launcher.data.model.LiveCatalog
 import app.frame.launcher.data.model.MediaItem
+import app.frame.launcher.data.model.ProviderMapEntry
 import app.frame.launcher.data.tmdb.TmdbClient
 import app.frame.launcher.data.tmdb.TmdbCountryWatchProviders
 import app.frame.launcher.data.tmdb.TmdbDetailResponse
@@ -14,6 +15,7 @@ import app.frame.launcher.data.tmdb.TmdbWatchProvidersSection
 import app.frame.launcher.data.tv.TvProgramRecord
 import app.frame.launcher.domain.rules.LiveDataRules
 import app.frame.launcher.domain.rules.LocalizedText
+import app.frame.launcher.domain.rules.SetupReadinessRules
 import app.frame.launcher.domain.rules.isLatinScriptLanguage
 import app.frame.launcher.domain.rules.isLatinScriptTitle
 import app.frame.launcher.domain.rules.resolveOriginalTitle
@@ -455,6 +457,7 @@ internal fun LiveCatalogBuilder.materializeItem(
     genreIds = genreIds,
     dur = dur,
     backdropPath = backdropPath,
+    posterPath = pickPreferredPoster(detail),
     line = resolvedSummary.text,
     logoPath = cleanLogosByKey["$mt:$tmdbId"],
     link = effectiveLink,
@@ -708,8 +711,7 @@ internal fun LiveCatalogBuilder.resolveProvidersForWatchSection(
   val mapped = mutableListOf<String>()
 
   regionMap[region]?.let { countryBlock ->
-    extractStreamProviderIds(countryBlock)
-      .mapNotNull { providerMapRepository.byTmdbProviderId[it] }
+    matchCountryWatchProviders(countryBlock, providerMapRepository.entries)
       .filter { (!excludeAggregators || !it.aggregator) && it.id in allowedAppIds }
       .forEach { mapped += it.id }
   }
@@ -718,9 +720,8 @@ internal fun LiveCatalogBuilder.resolveProvidersForWatchSection(
     if (entry.id in mapped || entry.id !in allowedAppIds) return@forEach
     if (excludeAggregators && entry.aggregator) return@forEach
     val fb = entry.fallbackRegion?.takeIf { it.isNotBlank() } ?: return@forEach
-    if (entry.tmdbProviderIds.isEmpty()) return@forEach
-    val fbIds = extractStreamProviderIds(regionMap[fb])
-    if (entry.tmdbProviderIds.any { it in fbIds }) {
+    if (entry.tmdbProviderIds.isEmpty() && entry.listingFallbackIds.isEmpty()) return@forEach
+    if (entry.matchesCountryWatchProviders(regionMap[fb])) {
       mapped += entry.id
     }
   }
@@ -748,8 +749,7 @@ internal fun LiveCatalogBuilder.resolveRegionDockProvidersForTrending(
   val mapped = mutableListOf<String>()
 
   results[region]?.let { countryBlock ->
-    extractStreamProviderIds(countryBlock)
-      .mapNotNull { providerMapRepository.byTmdbProviderId[it] }
+    matchCountryWatchProviders(countryBlock, providerMapRepository.entries)
       .filter { !it.aggregator && it.id in dockSet }
       .forEach { mapped += it.id }
   }
@@ -759,9 +759,8 @@ internal fun LiveCatalogBuilder.resolveRegionDockProvidersForTrending(
       if (appId in mapped) return@forEach
       val entry = providerMapRepository.byId[appId] ?: return@forEach
       val fb = entry.fallbackRegion?.takeIf { it.isNotBlank() } ?: return@forEach
-      if (entry.aggregator || entry.tmdbProviderIds.isEmpty()) return@forEach
-      val fbIds = extractStreamProviderIds(results[fb])
-      if (entry.tmdbProviderIds.any { it in fbIds }) {
+      if (entry.aggregator || (entry.tmdbProviderIds.isEmpty() && entry.listingFallbackIds.isEmpty())) return@forEach
+      if (entry.matchesCountryWatchProviders(results[fb])) {
         mapped += appId
       }
     }
@@ -771,13 +770,42 @@ internal fun LiveCatalogBuilder.resolveRegionDockProvidersForTrending(
   return rankDockProviders(mapped.distinct(), dockOrder, installedIds, regionPriorities)
 }
 
-internal fun extractStreamProviderIds(countryBlock: TmdbCountryWatchProviders?): List<Int> {
+/**
+ * §11.2 Matches a single TMDB country `watch/providers` block against [entries].
+ * `tmdbProviderIds` match any streaming monetization (`flatrate`, `free`, `ads`), while
+ * `listingFallbackIds` match **only** under `flatrate` (never `buy`/`rent`, `free`, or `ads`).
+ */
+internal fun matchCountryWatchProviders(
+  countryBlock: TmdbCountryWatchProviders?,
+  entries: Iterable<ProviderMapEntry>,
+): List<ProviderMapEntry> {
   if (countryBlock == null) return emptyList()
-  return buildList {
-    countryBlock.flatrate.forEach { add(it.providerId) }
+  val flatrateIds = countryBlock.flatrate.mapTo(hashSetOf()) { it.providerId }
+  val streamIds = buildSet(flatrateIds.size + countryBlock.free.size + countryBlock.ads.size) {
+    addAll(flatrateIds)
     countryBlock.free.forEach { add(it.providerId) }
     countryBlock.ads.forEach { add(it.providerId) }
   }
+  if (streamIds.isEmpty()) return emptyList()
+  return entries.filter { entry ->
+    entry.tmdbProviderIds.any { it in streamIds } ||
+      entry.listingFallbackIds.any { it in flatrateIds }
+  }
+}
+
+internal fun ProviderMapEntry.matchesCountryWatchProviders(
+  countryBlock: TmdbCountryWatchProviders?,
+): Boolean {
+  if (countryBlock == null) return false
+  val flatrateIds = countryBlock.flatrate.mapTo(hashSetOf()) { it.providerId }
+  if (listingFallbackIds.any { it in flatrateIds }) return true
+  if (tmdbProviderIds.isEmpty()) return false
+  val streamIds = buildSet(flatrateIds.size + countryBlock.free.size + countryBlock.ads.size) {
+    addAll(flatrateIds)
+    countryBlock.free.forEach { add(it.providerId) }
+    countryBlock.ads.forEach { add(it.providerId) }
+  }
+  return tmdbProviderIds.any { it in streamIds }
 }
 
 internal fun LiveCatalogBuilder.rankDockProviders(
@@ -791,7 +819,7 @@ internal fun LiveCatalogBuilder.rankDockProviders(
     compareBy<String> { if (it in installedIds) 0 else 1 }
       .thenBy { dockIndex[it] ?: Int.MAX_VALUE }
       .thenBy { id ->
-        providerMapRepository.byId[id]?.tmdbProviderIds?.mapNotNull { regionPriorities[it] }?.minOrNull()
+        providerMapRepository.byId[id]?.listingPriority(regionPriorities)
           ?: Int.MAX_VALUE
       },
   )
@@ -820,6 +848,12 @@ internal fun pickTextlessBackdrop(detail: TmdbDetailResponse): String? {
   if (textless != null) return textless.filePath
   val wide = pool.maxWithOrNull(compareBy<TmdbImageAsset> { it.voteAverage }.thenBy { it.width })
   return wide?.filePath ?: detail.backdropPath
+}
+
+internal fun pickPreferredPoster(detail: TmdbDetailResponse): String? {
+  val pool = detail.images?.posters.orEmpty()
+  return SetupReadinessRules.pickTextlessPoster(pool)
+    ?: detail.posterPath?.takeIf { it.isNotBlank() }
 }
 
 internal fun mergeProviderPriorities(

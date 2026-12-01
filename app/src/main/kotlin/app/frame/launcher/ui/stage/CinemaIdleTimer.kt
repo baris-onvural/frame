@@ -39,8 +39,11 @@ object CinemaIdlePolicy {
     isPanelOpen: Boolean,
     isEmptyFrameActive: Boolean,
   ): CinemaIdleContext {
-    val isEditMode = onboardingOpen && editStep != null
-    val isSetupOrIntroOpen = (onboardingOpen && editStep == null) || !homeRiseComplete
+    // The Data notice gates any use of Frame (accept-or-don't-use), so even when it is shown on its
+    // own after an update it blocks cinema like first-launch setup instead of closing as a panel.
+    val isBlockingStep = editStep == null || editStep == SetupStepId.DATA
+    val isEditMode = onboardingOpen && !isBlockingStep
+    val isSetupOrIntroOpen = (onboardingOpen && isBlockingStep) || !homeRiseComplete
     return CinemaIdleContext(
       prefsHydrated = prefsHydrated,
       firstHomeFrameSettled = firstHomeFrameSettled,

@@ -55,6 +55,19 @@
     <string name="setup_account_eyebrow">Hesap · isteğe bağlı</string>
     <string name="setup_account_title">İzleme geçmişini Trakt\'ta sakla.</string>
     <string name="setup_account_body">İzleme listen ve kaldığın yerler cihaz değişse de seninle gelir.</string>
+    <string name="setup_data_eyebrow">Veri</string>
+    <string name="setup_data_title">Frame çökme ve kullanım verilerini paylaşır.</string>
+    <string name="setup_data_body">Çökmeler, performans, cihaz bilgileri ve hangi platform veya özellikleri kullandığın Firebase\'e gönderilir. İzlediklerin, arama metinleri, Trakt geçmişin ve konumun hiçbir zaman toplanmaz.</string>
+    <string name="setup_data_accept">Kabul et</string>
+    <string name="setup_data_decline">Reddet</string>
+    <string name="setup_data_qr_label">Gizlilik bildirimi</string>
+    <string name="setup_decline_eyebrow">Reddedildi</string>
+    <string name="setup_decline_title">Frame bu onay olmadan kullanılamaz.</string>
+    <string name="setup_decline_body_uninstall">Frame\'i kaldırabilirsin. TV\'nin kendi ana ekranı geri gelir.</string>
+    <string name="setup_decline_body_restore">Frame\'i kaldırmadan önce TV\'nin eski ana ekranını geri getir; yoksa TV\'de ana ekran kalmaz. Adımlar için kodu telefonunla okut.</string>
+    <string name="setup_decline_remove">Frame\'i kaldır</string>
+    <string name="setup_decline_back">Geri</string>
+    <string name="setup_decline_qr_label">Geri yükleme rehberi</string>
     <plurals name="setup_trakt_connected">
         <item quantity="one">Trakt bağlandı · %1$d içerik</item>
         <item quantity="other">Trakt bağlandı · %1$d içerik</item>
@@ -90,6 +103,7 @@
     <string name="about_justwatch">Platform verisi: JustWatch</string>
     <string name="about_open_source">Açık kaynak · %1$s</string>
     <string name="about_support">Ücretsiz · Destek ol: %1$s</string>
+    <string name="about_telemetry">Tanılama ve kullanım verileri · açık · %1$s</string>
     <string name="about_version_update_available">%1$s · %2$s çıktı</string>
     <string name="notice_update_available">Frame %1$s çıktı · Sistem › Frame › Hakkında</string>
 
@@ -182,6 +196,8 @@
     <string name="cast_role_director">Yönetmen</string>
     <string name="cast_role_creator">Yaratıcı</string>
     <string name="cast_role_cast">Oyuncu</string>
+    <string name="search_person_role_actor">Oyuncu</string>
+    <string name="search_person_view_titles">İçerikleri gör</string>
     <string name="hint_other_titles">diğer işleri</string>
     <string name="search_person_loading">Platformlarındaki içerikler aranıyor…</string>
     <string name="search_person_empty">Platformlarında %1$s için içerik yok.</string>

@@ -12,6 +12,7 @@ import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.jvm.javaio.toInputStream
+import java.io.File
 import java.io.FilterInputStream
 import java.io.InputStream
 import java.util.Locale
@@ -29,12 +30,25 @@ class TmdbClient(
   private val httpClient: HttpClient,
   apiKey: String = BuildConfig.TMDB_API_KEY,
   private val debugLogSink: (String) -> Unit = { msg -> runCatching { Log.i(LiveDataRules.LOG_TAG_TMDB, msg) } },
+  filesDir: File? = null,
+  onDailyReport: (Map<String, Int>) -> Unit = {},
+  clockMs: () -> Long = { System.currentTimeMillis() },
 ) {
   private val apiKey: String = apiKey.trim()
   private val json = Json { ignoreUnknownKeys = true }
   private val redactRegex = Regex("api_key=[^&\\s]+")
   private val syncMetricsLock = Any()
   private var activeSyncMetrics: SyncMetrics? = null
+  private val requestCounter = TmdbRequestCounter(
+    filesDir = filesDir,
+    logSink = debugLogSink,
+    onDailyReport = onDailyReport,
+    clockMs = clockMs,
+  )
+
+  fun flushDailyRequestReport() {
+    requestCounter.flushIfNewDay()
+  }
 
   private class SyncMetrics(val label: String) {
     val startNs: Long = System.nanoTime()
@@ -448,6 +462,7 @@ class TmdbClient(
   suspend fun searchMulti(
     query: String,
     language: String,
+    includePeople: Boolean = false,
   ): List<TmdbDiscoverItem> {
     if (!isConfigured || query.isBlank()) return emptyList()
     val payload = getJson<TmdbDiscoverResponse>(
@@ -459,7 +474,9 @@ class TmdbClient(
         "page" to "1",
       ),
     ) ?: return emptyList()
-    return payload.results.filter { !it.adult && (it.mediaType == "movie" || it.mediaType == "tv") }
+    return payload.results.filter {
+      !it.adult && (it.mediaType == "movie" || it.mediaType == "tv" || (includePeople && it.mediaType == "person"))
+    }
   }
 
   private class CountingInputStream(input: InputStream) : FilterInputStream(input) {
@@ -485,6 +502,7 @@ class TmdbClient(
     params: Map<String, String>,
   ): T? {
     val startNs = if (BuildConfig.DEBUG) System.nanoTime() else 0L
+    requestCounter.recordRequest(path)
     return try {
       val response = httpClient.get("${LiveDataRules.TMDB_BASE_URL}/$path") {
         parameter("api_key", apiKey)
@@ -659,8 +677,20 @@ class TmdbClient(
           .take(TRIM_LOGO_LIMIT)
           .toList()
 
+        val textlessPosters = img.posters
+          .asSequence()
+          .filter {
+            it.filePath.isNotBlank() &&
+              it.iso6391.isNullOrBlank() &&
+              (it.aspectRatio == 0.0 || it.aspectRatio < 1.0)
+          }
+          .sortedWith(compareByDescending<TmdbImageAsset> { it.voteAverage }.thenByDescending { it.width })
+          .take(TRIM_BACKDROP_LIMIT)
+          .toList()
+
         TmdbImagesDto(
           backdrops = textlessBackdrops,
+          posters = textlessPosters,
           logos = trimmedLogos,
         )
       }

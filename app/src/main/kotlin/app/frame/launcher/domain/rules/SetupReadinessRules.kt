@@ -171,6 +171,20 @@ object SetupReadinessRules {
       .maxWithOrNull(compareBy<TmdbImageAsset> { it.voteAverage }.thenBy { it.width })
       ?.filePath
 
+  /**
+   * Textless vertical poster of TMDB's `images` (`include_image_language=null` first, §8.10):
+   * best vote, then widest. Null when the title has no textless poster.
+   */
+  fun pickTextlessPoster(posters: List<TmdbImageAsset>): String? =
+    posters
+      .filter {
+        it.filePath.isNotBlank() &&
+          (it.aspectRatio == 0.0 || it.aspectRatio < 1.0) &&
+          it.iso6391.isNullOrBlank()
+      }
+      .maxWithOrNull(compareBy<TmdbImageAsset> { it.voteAverage }.thenBy { it.width })
+      ?.filePath
+
   /** Retry pause (ms) for a frame step that failed transiently: 0.5 s, 1 s, then 2 s. */
   fun retryDelayMs(attempt: Int): Long = 500L * (1L shl attempt.coerceIn(0, 2))
 }

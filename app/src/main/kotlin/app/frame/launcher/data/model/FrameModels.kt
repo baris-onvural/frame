@@ -86,6 +86,7 @@ data class MediaItem(
   val genreIds: List<Int> = emptyList(),
   val dur: String,
   val backdropPath: String,
+  val posterPath: String? = null,
   val line: String,
   val logoPath: String?,
   val link: String,

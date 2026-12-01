@@ -159,48 +159,25 @@ class PersonSearchFastTest {
   }
 
   @Test
-  fun progressiveEmissionShowsMoviesFirstThenMergesTvByPopularityAndEnrichesOnlyFocusedPlus2() = runBlocking {
+  fun combinedCreditsEmitsMoviesAndFilteredTvAndEnrichesOnlyFocusedPlus2() = runBlocking {
     val prevLocale = Locale.getDefault()
     Locale.setDefault(Locale.forLanguageTag("tr-TR"))
     val dir = Files.createTempDirectory("person-progressive-test").toFile()
     try {
       val requestedPaths = CopyOnWriteArrayList<String>()
-      val tvGate = CompletableDeferred<Unit>()
       val tmdb = fakeTmdbClient { path, _ ->
         requestedPaths += path
         when {
-          path.endsWith("/discover/movie") -> {
-            json.encodeToString(
-              TmdbDiscoverResponse(
-                page = 1,
-                totalPages = 1,
-                results = listOf(
-                  TmdbDiscoverItem(id = 550, title = "Fight Club", originalTitle = "Fight Club", originalLanguage = "en", backdropPath = "/fc.jpg", overview = "Overview FC", releaseDate = "1999-10-15", popularity = 80.0),
-                  TmdbDiscoverItem(id = 807, title = "Se7en", originalTitle = "Se7en", originalLanguage = "en", backdropPath = "/se7en.jpg", overview = "Overview Se7en", releaseDate = "1995-09-22", popularity = 60.0),
-                  TmdbDiscoverItem(id = 16869, title = "Inglourious Basterds", originalTitle = "Inglourious Basterds", originalLanguage = "en", backdropPath = "/ib.jpg", overview = "Overview IB", releaseDate = "2009-08-21", popularity = 40.0),
-                  TmdbDiscoverItem(id = 228150, title = "Fury", originalTitle = "Fury", originalLanguage = "en", backdropPath = "/fury.jpg", overview = "Overview Fury", releaseDate = "2014-10-17", popularity = 30.0),
-                ),
-              ),
-            )
-          }
           path.endsWith("/person/287/combined_credits") -> {
             json.encodeToString(
               TmdbPersonCombinedCreditsResponse(
                 cast = listOf(
+                  TmdbDiscoverItem(id = 550, mediaType = "movie", title = "Fight Club", originalTitle = "Fight Club", originalLanguage = "en", backdropPath = "/fc.jpg", posterPath = "/fc_p.jpg", overview = "Overview FC", releaseDate = "1999-10-15", popularity = 80.0),
+                  TmdbDiscoverItem(id = 807, mediaType = "movie", title = "Se7en", originalTitle = "Se7en", originalLanguage = "en", backdropPath = "/se7en.jpg", posterPath = "/se7en_p.jpg", overview = "Overview Se7en", releaseDate = "1995-09-22", popularity = 60.0),
+                  TmdbDiscoverItem(id = 16869, mediaType = "movie", title = "Inglourious Basterds", originalTitle = "Inglourious Basterds", originalLanguage = "en", backdropPath = "/ib.jpg", overview = "Overview IB", releaseDate = "2009-08-21", popularity = 40.0),
+                  TmdbDiscoverItem(id = 228150, mediaType = "movie", title = "Fury", originalTitle = "Fury", originalLanguage = "en", backdropPath = "/fury.jpg", overview = "Overview Fury", releaseDate = "2014-10-17", popularity = 30.0),
                   TmdbDiscoverItem(id = 1434, mediaType = "tv", name = "King of the Hill", originalName = "King of the Hill", originalLanguage = "en", backdropPath = "/koth.jpg", character = "Boomhauer's Brother", episodeCount = 5, popularity = 95.0),
                   TmdbDiscoverItem(id = 1668, mediaType = "tv", name = "Friends", originalName = "Friends", originalLanguage = "en", backdropPath = "/friends.jpg", character = "Will Colbert", episodeCount = 1, popularity = 200.0),
-                ),
-              ),
-            )
-          }
-          path.endsWith("/tv/1434/watch/providers") -> {
-            tvGate.await()
-            json.encodeToString(
-              TmdbWatchProvidersSection(
-                results = mapOf(
-                  "TR" to TmdbCountryWatchProviders(
-                    flatrate = listOf(TmdbProviderRef(337, "Disney Plus", 3)),
-                  ),
                 ),
               ),
             )
@@ -254,58 +231,44 @@ class PersonSearchFastTest {
       val builder = LiveCatalogBuilder(repo, tmdb, null, store)
       val nowMs = Instant.parse("2026-11-16T12:00:00Z").toEpochMilli()
 
-      val emissions = mutableListOf<PersonSearchProgress>()
-      val job = launch {
-        builder.streamPersonDockTitles(
-          personId = 287,
-          installedPackages = setOf("com.netflix.ninja", "com.disney.disneyplus"),
-          dockAppOrder = listOf("netflix", "disney"),
-          choices = defaultChoices,
-          regionPriorities = mapOf(8 to 1, 337 to 3),
-          preferDirectorFirst = false,
-          nowMs = nowMs,
-        ).toList(emissions)
-      }
+      val emissions = builder.streamPersonDockTitles(
+        personId = 287,
+        installedPackages = setOf("com.netflix.ninja", "com.disney.disneyplus"),
+        dockAppOrder = listOf("netflix", "disney"),
+        choices = defaultChoices,
+        regionPriorities = mapOf(8 to 1, 337 to 3),
+        preferDirectorFirst = false,
+        nowMs = nowMs,
+      ).toList()
 
-      // Wait until discover/movie emission arrives while tvGate is still closed
-      val deadline = System.currentTimeMillis() + 3000L
-      while (emissions.isEmpty() && System.currentTimeMillis() < deadline) {
-        kotlinx.coroutines.delay(15L)
-      }
-      assertTrue("Movies must emit immediately before TV provider checks finish", emissions.isNotEmpty())
-      assertEquals(
-        listOf("movie_550", "movie_807", "movie_16869", "movie_228150"),
-        emissions.first().items.map { it.id },
-      )
-      assertTrue(emissions.first().isLoading)
-      // Ensure NO full detail requests were made during streamPersonDockTitles
+      // Ensure NO /discover/movie and NO full detail requests were made during streamPersonDockTitles
+      assertFalse(requestedPaths.any { it.endsWith("/discover/movie") })
       assertFalse(requestedPaths.any { it.endsWith("/movie/550") || it.endsWith("/tv/1434") })
-
-      // Release TV provider check
-      tvGate.complete(Unit)
-      job.join()
 
       val finalProgress = emissions.last()
       assertTrue(finalProgress.isFinal)
       assertFalse(finalProgress.isLoading)
-      // King of the Hill (pop 95) merges ahead of Fight Club (80); Friends (1 episode) was dropped
+      // King of the Hill (pop 95) ahead of Fight Club (80); Friends (1 episode) was dropped
       assertEquals(
         listOf("tv_1434", "movie_550", "movie_807", "movie_16869", "movie_228150"),
         finalProgress.items.map { it.id },
       )
+      assertEquals("/fc_p.jpg", finalProgress.items[1].posterPath)
 
       // Now enrich ONLY focused (0) + next 2 = 3 items
-      val (enriched, _) = builder.enrichPersonResultItems(
+      val (enriched, notInApps) = builder.enrichPersonResultItems(
         items = finalProgress.items.take(3),
         installedPackages = setOf("com.netflix.ninja", "com.disney.disneyplus"),
         dockAppOrder = listOf("netflix", "disney"),
         choices = defaultChoices,
         regionPriorities = mapOf(8 to 1, 337 to 3),
+        markEmptyProvidersAsNotInApps = true,
         nowMs = nowMs,
       )
       assertEquals(3, enriched.size)
       assertEquals("139 min", enriched[1].dur)
       assertEquals(listOf("netflix", "disney"), enriched[1].alsoAppIds)
+      assertTrue(notInApps.isEmpty())
       assertFalse(requestedPaths.any { it.endsWith("/movie/16869") || it.endsWith("/movie/228150") })
     } finally {
       Locale.setDefault(prevLocale)
@@ -374,17 +337,12 @@ class PersonSearchFastTest {
       val tmdb = fakeTmdbClient { path, _ ->
         networkCalls++
         when {
-          path.endsWith("/discover/movie") -> json.encodeToString(
-            TmdbDiscoverResponse(
-              page = 1,
-              totalPages = 1,
-              results = listOf(
-                TmdbDiscoverItem(id = 550, title = "Fight Club", backdropPath = "/fc.jpg", popularity = 90.0),
+          path.endsWith("/person/287/combined_credits") -> json.encodeToString(
+            TmdbPersonCombinedCreditsResponse(
+              cast = listOf(
+                TmdbDiscoverItem(id = 550, mediaType = "movie", title = "Fight Club", backdropPath = "/fc.jpg", popularity = 90.0),
               ),
             ),
-          )
-          path.endsWith("/person/287/combined_credits") -> json.encodeToString(
-            TmdbPersonCombinedCreditsResponse(),
           )
           else -> "{}"
         }
@@ -405,7 +363,7 @@ class PersonSearchFastTest {
       assertEquals(1, firstEmissions.last().items.size)
       assertFalse(firstEmissions.last().fromCache)
       val initialNetworkCalls = networkCalls
-      assertEquals(3, initialNetworkCalls)
+      assertEquals(1, initialNetworkCalls)
 
       // 2. Reopen same day: hits memory cache (0 network calls)
       val memEmissions = builder1.streamPersonDockTitles(
@@ -454,7 +412,7 @@ class PersonSearchFastTest {
   }
 
   @Test
-  fun movieWatchProvidersStreamedInAndDetailCacheLoadsOffCriticalPathWithStageLogs() = runBlocking {
+  fun combinedCreditsEmitsBeforeDetailCacheLoadAndLogsStages() = runBlocking {
     val prevLocale = Locale.getDefault()
     Locale.setDefault(Locale.forLanguageTag("tr-TR"))
     val dir = Files.createTempDirectory("person-stages-test").toFile()
@@ -471,18 +429,16 @@ class PersonSearchFastTest {
       )
       // Use a fresh store whose in-memory detail cache is initially null (cold start)
       val store = CatalogHistoryStore(dir)
-      val providerGate = CompletableDeferred<Unit>()
       val stageLogs = CopyOnWriteArrayList<String>()
 
       val tmdb = fakeTmdbClient { path, _ ->
         when {
-          path.endsWith("/discover/movie") -> json.encodeToString(
-            TmdbDiscoverResponse(
-              page = 1,
-              totalPages = 1,
-              results = listOf(
+          path.endsWith("/person/287/combined_credits") -> json.encodeToString(
+            TmdbPersonCombinedCreditsResponse(
+              cast = listOf(
                 TmdbDiscoverItem(
                   id = 550,
+                  mediaType = "movie",
                   title = "Fight Club",
                   originalTitle = "Fight Club",
                   originalLanguage = "en",
@@ -492,10 +448,14 @@ class PersonSearchFastTest {
               ),
             ),
           )
-          path.endsWith("/movie/550/watch/providers") -> {
-            providerGate.await()
-            json.encodeToString(
-              TmdbWatchProvidersSection(
+          path.endsWith("/movie/550") -> json.encodeToString(
+            TmdbDetailResponse(
+              id = 550,
+              title = "Fight Club",
+              originalTitle = "Fight Club",
+              originalLanguage = "en",
+              images = TmdbImagesDto(backdrops = listOf(TmdbImageAsset("/fc.jpg", aspectRatio = 1.778, width = 1920))),
+              watchProviders = TmdbWatchProvidersSection(
                 results = mapOf(
                   "TR" to TmdbCountryWatchProviders(
                     flatrate = listOf(
@@ -505,41 +465,34 @@ class PersonSearchFastTest {
                   ),
                 ),
               ),
-            )
-          }
-          path.endsWith("/person/287/combined_credits") -> json.encodeToString(
-            TmdbPersonCombinedCreditsResponse(),
+            ),
           )
           else -> "{}"
         }
       }
 
       val builder = LiveCatalogBuilder(ProviderMapRepository(trEntries), tmdb, null, store)
-      val emissions = CopyOnWriteArrayList<PersonSearchProgress>()
-      val job = launch {
-        builder.streamPersonDockTitles(
-          personId = 287,
-          installedPackages = setOf("com.netflix.ninja", "com.disney.disneyplus"),
-          dockAppOrder = listOf("netflix", "disney"),
-          choices = defaultChoices,
-          regionPriorities = mapOf(8 to 1, 337 to 3),
-          nowMs = nowMs,
-          searchLogger = { stageLogs += it },
-        ).collect { emissions += it }
-      }
+      val emissions = builder.streamPersonDockTitles(
+        personId = 287,
+        installedPackages = setOf("com.netflix.ninja", "com.disney.disneyplus"),
+        dockAppOrder = listOf("netflix", "disney"),
+        choices = defaultChoices,
+        regionPriorities = mapOf(8 to 1, 337 to 3),
+        nowMs = nowMs,
+        searchLogger = { stageLogs += it },
+      ).toList()
 
-      val deadline = System.currentTimeMillis() + 3000L
-      while (emissions.isEmpty() && System.currentTimeMillis() < deadline) {
-        kotlinx.coroutines.delay(10L)
-      }
-      assertTrue("First emission must arrive before movie watch/providers resolves", emissions.isNotEmpty())
       assertEquals("/fc.jpg", emissions.first().items.single().backdropPath)
-      assertTrue(emissions.first().items.single().alsoAppIds.isEmpty())
-
-      providerGate.complete(Unit)
-      job.join()
-
-      val finalItem = emissions.last().items.single()
+      val (enriched, _) = builder.enrichPersonResultItems(
+        items = emissions.last().items,
+        installedPackages = setOf("com.netflix.ninja", "com.disney.disneyplus"),
+        dockAppOrder = listOf("netflix", "disney"),
+        choices = defaultChoices,
+        regionPriorities = mapOf(8 to 1, 337 to 3),
+        markEmptyProvidersAsNotInApps = true,
+        nowMs = nowMs,
+      )
+      val finalItem = enriched.single()
       assertEquals("netflix", finalItem.primaryAppId)
       assertEquals(listOf("netflix", "disney"), finalItem.alsoAppIds)
 
@@ -551,9 +504,7 @@ class PersonSearchFastTest {
         "first_emission ($firstEmitIdx) must happen BEFORE detail_cache_load ($detailLoadIdx): $stageLogs",
         firstEmitIdx < detailLoadIdx,
       )
-      assertTrue(stageLogs.any { it.startsWith("stage=discover_primary") })
       assertTrue(stageLogs.any { it.startsWith("stage=credits_fetch") })
-      assertTrue(stageLogs.any { it.startsWith("stage=provider_checks mediaType=movie") })
     } finally {
       Locale.setDefault(prevLocale)
       dir.deleteRecursively()
@@ -595,6 +546,47 @@ class PersonSearchFastTest {
       )
       assertEquals(listOf("appletv", "netflix", "disney"), matched)
       assertFalse("nuvio" in matched)
+    } finally {
+      dir.deleteRecursively()
+    }
+  }
+
+  @Test
+  fun personCacheEntryWithOldVersionIsMiss() = runBlocking {
+    val dir = Files.createTempDirectory("person-cache-version-test").toFile()
+    try {
+      val store = CatalogHistoryStore(dir)
+      val todayEpochDay = store.epochDayFor(Instant.parse("2026-12-01T12:00:00Z").toEpochMilli())
+      val oldKey = buildPersonCacheKey(
+        personId = 5602,
+        region = "TR",
+        dockAppOrder = listOf("netflix"),
+        detailSig = "tr|en",
+        preferDirectorFirst = true,
+        version = 1,
+      )
+      val currentKey = buildPersonCacheKey(
+        personId = 5602,
+        region = "TR",
+        dockAppOrder = listOf("netflix"),
+        detailSig = "tr|en",
+        preferDirectorFirst = true,
+      )
+      val staleEntry = CachedPersonSearchResult(
+        epochDay = todayEpochDay,
+        items = listOf(
+          CachedPersonSearchItem(mediaType = "movie", tmdbId = 100, title = "Old Filmography"),
+        ),
+        schemaVersion = 1,
+      )
+      // Write a legacy-version entry directly to disk (same day, old version).
+      java.io.File(dir, LiveDataRules.FILE_PERSON_SEARCH_CACHE).writeText(
+        json.encodeToString(PersonSearchCacheStore(mapOf(oldKey to staleEntry, currentKey to staleEntry))),
+      )
+
+      // Both old key and old schemaVersion must miss.
+      assertEquals(null, store.loadPersonSearchCache(oldKey, todayEpochDay))
+      assertEquals(null, store.loadPersonSearchCache(currentKey, todayEpochDay))
     } finally {
       dir.deleteRecursively()
     }

@@ -196,6 +196,8 @@ fun OnboardingOverlay(
   debugReplayToken: Int,
   grainShiftEnabled: Boolean = true,
   onUiLanguageChange: (String) -> Unit = {},
+  onAcceptDataNotice: () -> Unit = {},
+  onStandaloneDataAccepted: () -> Unit = {},
   onIntroReelStarted: () -> Unit = {},
   onFirstCutShown: () -> Unit = {},
   onIntroFinished: () -> Unit = {},
@@ -659,6 +661,8 @@ fun OnboardingOverlay(
         debugReplayToken = debugReplayToken,
         grainShiftEnabled = grainShiftEnabled,
         onUiLanguageChange = onUiLanguageChange,
+        onAcceptDataNotice = onAcceptDataNotice,
+        onStandaloneDataAccepted = onStandaloneDataAccepted,
         onRequestPermission = onRequestPermission,
         onEnterIntroReel = { _, _ ->
           onIntroReelStarted()

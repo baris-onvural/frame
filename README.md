@@ -24,7 +24,7 @@ Frame replaces the crowded tile grid with a single full-screen frame at a time: 
 
 ## Installation
 
-Frame is distributed as a signed APK + optional ADB setup script (no Play Store, no telemetry, no payments). Prebuilt release APKs carry a bundled TMDB API key so you can use Frame immediately without registering your own key.
+Frame is distributed as a signed APK + optional ADB setup script (no Play Store, no payments). Prebuilt release APKs carry a bundled TMDB API key so you can use Frame immediately without registering your own key, and share crash, performance, and platform/feature usage telemetry via Firebase after you accept the Data notice ([privacy notice](PRIVACY.md)).
 
 > **Quick try (no PC, ~2 minutes):** Download `frame-1.0.0.apk` from [Releases](https://github.com/baris-onvural/frame/releases/latest) onto your TV (e.g. with **Downloader** or **Send Files to TV**), open Frame, and enable **System › Frame › Home button** ([Option B](#option-b--home-button-without-adb-accessibility-service)). If you decide to keep it, run [Option A](#option-a--full-setup-with-adb-recommended) once to unlock Watch Next channels, wake intro, and the system screensaver.
 

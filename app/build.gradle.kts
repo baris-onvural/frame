@@ -6,6 +6,13 @@ plugins {
   alias(libs.plugins.kotlin.serialization)
 }
 
+val hasGoogleServicesJson: Boolean = file("google-services.json").isFile
+if (hasGoogleServicesJson) {
+  apply(plugin = libs.plugins.google.services.get().pluginId)
+  apply(plugin = libs.plugins.firebase.crashlytics.get().pluginId)
+  apply(plugin = libs.plugins.firebase.perf.get().pluginId)
+}
+
 val localProps = Properties().apply {
   val file = rootProject.file("local.properties")
   if (file.isFile) {
@@ -116,8 +123,8 @@ android {
     applicationId = "app.frame.launcher"
     minSdk = 30
     targetSdk = 35
-    versionCode = 4
-    versionName = "1.0.1"
+    versionCode = 5
+    versionName = "1.1.0"
 
     ndk {
       abiFilters += listOf("armeabi-v7a", "arm64-v8a")
@@ -188,6 +195,7 @@ dependencies {
   implementation(composeBom)
 
   implementation(libs.androidx.core.ktx)
+  implementation(libs.androidx.fragment)
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -210,6 +218,11 @@ dependencies {
   implementation(libs.ktor.serialization.kotlinx.json)
   implementation(libs.zxing.core)
 
+  implementation(platform(libs.firebase.bom))
+  implementation(libs.firebase.crashlytics)
+  implementation(libs.firebase.analytics)
+  implementation(libs.firebase.perf)
+
   debugImplementation(libs.androidx.compose.ui.tooling)
   testImplementation("junit:junit:4.13.2")
 }
@@ -219,6 +232,7 @@ val verifyReleaseConfig = tasks.register("verifyReleaseConfig") {
   // references to the build script object from inside doLast.
   val signingConfigured = hasReleaseSigning
   val releaseKeyMissing = releaseTmdbApiKey.isEmpty()
+  val googleServicesMissing = !hasGoogleServicesJson
   doLast {
     if (!signingConfigured) {
       throw GradleException(
@@ -231,6 +245,12 @@ val verifyReleaseConfig = tasks.register("verifyReleaseConfig") {
       throw GradleException(
         "RELEASE_TMDB_API_KEY is missing in local.properties. " +
           "Public release builds require a dedicated RELEASE_TMDB_API_KEY separate from debug TMDB_API_KEY.",
+      )
+    }
+    if (googleServicesMissing) {
+      throw GradleException(
+        "app/google-services.json is missing. " +
+          "Public release builds require Firebase configuration for Crashlytics, Performance, and Analytics.",
       )
     }
   }

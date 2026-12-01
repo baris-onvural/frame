@@ -2,6 +2,7 @@ package app.frame.launcher.ui.onboarding
 
 enum class SetupStepId {
   WELCOME,
+  DATA,
   PLATFORMS,
   LANGUAGES,
   ACCOUNT,
@@ -10,6 +11,8 @@ enum class SetupStepId {
 
 enum class SetupStepButtonKind {
   START,
+  ACCEPT,
+  DECLINE,
   CONTINUE,
   FINISH,
   SKIP,
@@ -50,12 +53,13 @@ object SetupEditModeRules {
         showStepCounter = false,
         showPrepBar = false,
         allowIntroAndFinalTouches = false,
-        backMeansDone = true,
+        backMeansDone = editStep != SetupStepId.DATA,
         shownSteps = listOf(editStep),
       )
     }
     val steps = buildList {
       add(SetupStepId.WELCOME)
+      add(SetupStepId.DATA)
       add(SetupStepId.PLATFORMS)
       add(SetupStepId.LANGUAGES)
       if (traktConfigured) add(SetupStepId.ACCOUNT)
@@ -84,6 +88,7 @@ object SetupEditModeRules {
     if (isEditMode) {
       return when (step) {
         SetupStepId.WELCOME -> SetupStepButtonKind.START
+        SetupStepId.DATA -> SetupStepButtonKind.ACCEPT
         SetupStepId.PLATFORMS, SetupStepId.LANGUAGES -> SetupStepButtonKind.DONE
         SetupStepId.ACCOUNT -> if (traktConnected && showDisconnectWhenConnected) {
           SetupStepButtonKind.DISCONNECT
@@ -95,6 +100,7 @@ object SetupEditModeRules {
     }
     return when (step) {
       SetupStepId.WELCOME -> SetupStepButtonKind.START
+      SetupStepId.DATA -> SetupStepButtonKind.ACCEPT
       SetupStepId.PLATFORMS -> SetupStepButtonKind.CONTINUE
       SetupStepId.LANGUAGES -> if (isLastStep) SetupStepButtonKind.FINISH else SetupStepButtonKind.CONTINUE
       SetupStepId.ACCOUNT -> when {

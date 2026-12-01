@@ -158,6 +158,7 @@ class FrameDreamService : DreamService(), LifecycleOwner, SavedStateRegistryOwne
     isDreaming = true
     super.onDreamingStarted()
     lifecycleCoordinator.onDreamingStarted()
+    graph.telemetry.logScreenView("screensaver")
   }
 
   override fun onDreamingStopped() {

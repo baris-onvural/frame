@@ -48,6 +48,7 @@ import app.frame.launcher.data.LanguagePreferencesRules
 import app.frame.launcher.data.PersistedFrameState
 import app.frame.launcher.data.live.CatalogSyncScheduler
 import app.frame.launcher.domain.rules.LocalUiLanguage
+import app.frame.launcher.domain.rules.TelemetryConsentRules
 import app.frame.launcher.domain.rules.WAKE_RESCUE_TIMEOUT_MS
 import app.frame.launcher.domain.rules.WakeRescueDecision
 import app.frame.launcher.domain.rules.WakeRescueInput
@@ -91,6 +92,7 @@ class MainActivity : ComponentActivity() {
   private var waitingCornersActive = false
 
   private var pendingTvPermissionCallback: ((Boolean) -> Unit)? = null
+  private var pendingVoiceSearchCallback: ((String) -> Unit)? = null
   private var wakeIntroToken by mutableIntStateOf(0)
   private var stageScreenOffHandler: (() -> Unit)? = null
   private var registeredScreenOffListener: ((Boolean) -> Unit)? = null
@@ -113,6 +115,22 @@ class MainActivity : ComponentActivity() {
     val cb = pendingTvPermissionCallback
     pendingTvPermissionCallback = null
     cb?.invoke(granted)
+  }
+
+  private val voiceSearchLauncher = registerForActivityResult(
+    ActivityResultContracts.StartActivityForResult(),
+  ) { result ->
+    val cb = pendingVoiceSearchCallback
+    pendingVoiceSearchCallback = null
+    if (result.resultCode == RESULT_OK) {
+      val spoken = result.data
+        ?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)
+        ?.firstOrNull()
+        ?.trim()
+      if (!spoken.isNullOrEmpty()) {
+        cb?.invoke(spoken)
+      }
+    }
   }
 
   private fun hasTvListingsPermission(): Boolean {
@@ -226,9 +244,29 @@ class MainActivity : ComponentActivity() {
           liveUiLanguageOverride = null
         }
       }
-      LaunchedEffect(persistedState.loaded, persistedState.onboarded) {
+      LaunchedEffect(persistedState.loaded, persistedState.onboarded, persistedState.telemetryNoticeVersion) {
         if (persistedState.loaded && persistedState.onboarded) {
           CatalogSyncScheduler.scheduleDaily(applicationContext)
+          when (
+            TelemetryConsentRules.decideGate(
+              onboarded = persistedState.onboarded,
+              acceptedNoticeVersion = persistedState.telemetryNoticeVersion,
+            )
+          ) {
+            TelemetryConsentRules.GateDecision.STANDALONE_NOTICE -> {
+              if (hostState.editStep != SetupStepId.DATA) {
+                hostState.open = true
+                hostState.introOnly = false
+                hostState.editStep = SetupStepId.DATA
+              }
+            }
+            TelemetryConsentRules.GateDecision.ACCEPTED -> {
+              if (!hostState.open && hostState.homeComposed) {
+                graph.telemetry.initializeIfAccepted(persistedState.telemetryNoticeVersion)
+              }
+            }
+            TelemetryConsentRules.GateDecision.FULL_SETUP -> Unit
+          }
         }
       }
       LaunchedEffect(willPlayBootIntro, debugForceIntro, wakeIntro, debugForceIntroToken, wakeIntroToken) {
@@ -328,6 +366,21 @@ class MainActivity : ComponentActivity() {
               activityInteractionSeq = activityInteractionSeq,
               onUiLanguageChange = handleUiLanguageChange,
               onRequestTvListingsPermission = handleRequestTvListingsPermission,
+              onRequestVoiceSearch = { locale, onResult ->
+                pendingVoiceSearchCallback = onResult
+                val intent = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                  putExtra(
+                    android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
+                  )
+                  val langTag = locale.toLanguageTag()
+                  putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, langTag)
+                  putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, langTag)
+                }
+                runCatching { voiceSearchLauncher.launch(intent) }.onFailure {
+                  pendingVoiceSearchCallback = null
+                }
+              },
               onboardingHostState = hostState,
             )
           }
@@ -382,6 +435,17 @@ class MainActivity : ComponentActivity() {
             debugReplayToken = hostState.debugReplayToken,
             grainShiftEnabled = hostState.grainShiftEnabled,
             onUiLanguageChange = handleUiLanguageChange,
+            onAcceptDataNotice = {
+              scope.launch {
+                framePreferences.setTelemetryNoticeVersion(TelemetryConsentRules.CURRENT_NOTICE_VERSION)
+              }
+              graph.telemetry.initializeIfAccepted(TelemetryConsentRules.CURRENT_NOTICE_VERSION)
+            },
+            onStandaloneDataAccepted = {
+              hostState.open = false
+              hostState.editStep = null
+              hostState.homeComposed = true
+            },
             onIntroReelStarted = {
               hostState.homeRisePending = true
               hostState.homeReadyForRise = false
@@ -394,6 +458,16 @@ class MainActivity : ComponentActivity() {
               scope.launch {
                 framePreferences.setOnboarded(true)
                 framePreferences.markIntroPlayedForBoot(bootCountNow, bootEpochNow)
+              }
+              if (!hostState.introOnly) {
+                graph.telemetry.logEvent(
+                  "setup_completed",
+                  mapOf(
+                    "platform_ids" to persistedState.selectedPlatformIds.orEmpty().joinToString(","),
+                    "ui_language" to activeUiLanguage,
+                    "trakt_connected" to (persistedState.hasTraktSession && traktClient.isConfigured),
+                  ),
+                )
               }
             },
             onFirstCutShown = { resetWindowBackgroundToBlack() },
@@ -428,6 +502,11 @@ class MainActivity : ComponentActivity() {
               hostState.editFallbackPlatformIds = null
               hostState.introOnly = false
               hostState.debugStepOverride = null
+              if (persistedState.loaded &&
+                TelemetryConsentRules.isCollectionAllowed(persistedState.telemetryNoticeVersion)
+              ) {
+                graph.telemetry.initializeIfAccepted(persistedState.telemetryNoticeVersion)
+              }
               hostState.debugGrantedOverride = null
               hostState.debugTimeOverrideSec = null
             },
@@ -501,6 +580,9 @@ class MainActivity : ComponentActivity() {
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
+    if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+      graph.telemetry.startNamedTrace("home_press_to_home_frame")
+    }
     val hostState = onboardingHostState ?: return
     val selfWake = consumeSelfWakeIntroExtra(intent)
     if (isDebugForceIntroIntent(intent)) {

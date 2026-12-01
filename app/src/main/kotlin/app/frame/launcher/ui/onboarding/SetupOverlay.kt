@@ -1,6 +1,9 @@
 package app.frame.launcher.ui.onboarding
 
+import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
 import android.view.KeyEvent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -95,6 +98,7 @@ import app.frame.launcher.domain.rules.LogoProfile
 import app.frame.launcher.domain.rules.SetupPlatformOption
 import app.frame.launcher.domain.rules.SetupPlatformRules
 import app.frame.launcher.domain.rules.SetupPlatformsPlan
+import app.frame.launcher.domain.rules.TelemetryConsentRules
 import app.frame.launcher.domain.rules.localeForLanguageTag
 import app.frame.launcher.domain.rules.uppercaseUiText
 import app.frame.launcher.ui.backdrop.BackdropAssets
@@ -160,6 +164,8 @@ internal fun SetupFlowOverlay(
   debugReplayToken: Int,
   grainShiftEnabled: Boolean,
   onUiLanguageChange: (String) -> Unit,
+  onAcceptDataNotice: () -> Unit = {},
+  onStandaloneDataAccepted: () -> Unit = {},
   onRequestPermission: ((Boolean) -> Unit) -> Unit,
   onEnterIntroReel: (selectedPlatformIds: List<String>, languageChoices: SetupLanguageChoices) -> Unit,
   onEditPlatformsComplete: (selectedPlatformIds: List<String>) -> Unit = {},
@@ -284,6 +290,7 @@ internal fun SetupFlowOverlay(
 
   var stepIndex by remember { mutableIntStateOf(0) }
   var displayedStepIndex by remember { mutableIntStateOf(0) }
+  var displayedDataDeclineScreenOpen by remember { mutableStateOf(false) }
   var holdActive by remember { mutableStateOf(false) }
   var permissionPending by remember { mutableStateOf(false) }
 
@@ -366,6 +373,29 @@ internal fun SetupFlowOverlay(
     )
   }
 
+  // Data notice & Decline state (Step 2 / standalone update gate)
+  var dataFocusDecline by remember { mutableStateOf(false) }
+  var dataDeclineScreenOpen by remember { mutableStateOf(false) }
+  var declineFocusBack by remember { mutableStateOf(true) }
+  var declineHasOtherHomeApp by remember { mutableStateOf(true) }
+  val repoBaseUrl = remember {
+    BuildConfig.REPO_URL
+      .trim()
+      .removePrefix("https://")
+      .removePrefix("http://")
+      .trimEnd('/')
+      .ifBlank { "github.com/baris-onvural/frame" }
+  }
+  val privacyUrl = remember(repoBaseUrl) { "https://$repoBaseUrl/blob/main/PRIVACY.md" }
+  val restoreGuideUrl = remember(repoBaseUrl) { "https://$repoBaseUrl#restoring-the-stock-launcher" }
+  val privacyQrBitmap = remember(privacyUrl) {
+    generateQrImageBitmap(content = privacyUrl, sizePx = 256, inkArgb = 0xFFF5F2EC.toInt())
+  }
+  val restoreQrBitmap = remember(restoreGuideUrl) {
+    generateQrImageBitmap(content = restoreGuideUrl, sizePx = 256, inkArgb = 0xFFF5F2EC.toInt())
+  }
+  val context = LocalContext.current
+
   // Reset state when debugReplayToken or editStep changes
   LaunchedEffect(debugReplayToken, debugStepOverride, editStep, activeRegion) {
     val startIdx = if (isEditMode) 0 else (debugStepOverride ?: 0).coerceIn(0, shownSteps.lastIndex)
@@ -374,6 +404,10 @@ internal fun SetupFlowOverlay(
     holdActive = false
     permissionPending = false
     activeNotice = null
+    dataFocusDecline = false
+    dataDeclineScreenOpen = false
+    displayedDataDeclineScreenOpen = false
+    declineFocusBack = true
     platFocusRow = 0
     platFocusCol = 0
     platOnContinueBtn = false
@@ -412,15 +446,17 @@ internal fun SetupFlowOverlay(
   // Step cross-fade (300 ms out -> 350 ms in + 16 px slide, §8.12.5)
   val stepAlpha = remember { Animatable(1f) }
   val stepSlideYPx = remember { Animatable(0f) }
-  LaunchedEffect(stepIndex) {
-    if (stepIndex == displayedStepIndex) return@LaunchedEffect
+  LaunchedEffect(stepIndex, dataDeclineScreenOpen) {
+    if (stepIndex == displayedStepIndex && dataDeclineScreenOpen == displayedDataDeclineScreenOpen) return@LaunchedEffect
     if (reducedMotion) {
       displayedStepIndex = stepIndex
+      displayedDataDeclineScreenOpen = dataDeclineScreenOpen
       stepAlpha.snapTo(1f)
       stepSlideYPx.snapTo(0f)
     } else {
       stepAlpha.animateTo(0f, tween(durationMillis = 300, easing = FrameMotion.Ease))
       displayedStepIndex = stepIndex
+      displayedDataDeclineScreenOpen = dataDeclineScreenOpen
       stepSlideYPx.snapTo(16f)
       launch { stepAlpha.animateTo(1f, tween(durationMillis = 350, easing = FrameMotion.Ease)) }
       stepSlideYPx.animateTo(0f, tween(durationMillis = 350, easing = FrameMotion.Ease))
@@ -628,7 +664,7 @@ internal fun SetupFlowOverlay(
       SetupStepId.LANGUAGES -> onEditLanguagesComplete(languageChoices)
       SetupStepId.ACCOUNT -> onEditAccountComplete()
       SetupStepId.PERMISSION -> onEditPermissionComplete(false)
-      SetupStepId.WELCOME -> Unit
+      SetupStepId.WELCOME, SetupStepId.DATA -> Unit
     }
   }
 
@@ -695,7 +731,12 @@ internal fun SetupFlowOverlay(
 
         val code = native.keyCode
         if (code == KeyEvent.KEYCODE_BACK) {
-          goPrev()
+          if (currentStep == SetupStepId.DATA && dataDeclineScreenOpen) {
+            dataDeclineScreenOpen = false
+            dataFocusDecline = false
+          } else if (!(isEditMode && currentStep == SetupStepId.DATA)) {
+            goPrev()
+          }
           return@onPreviewKeyEvent true
         }
 
@@ -704,6 +745,54 @@ internal fun SetupFlowOverlay(
             if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER) {
               startOrRestartPrep()
               goNext()
+            }
+            true
+          }
+
+          SetupStepId.DATA -> {
+            if (dataDeclineScreenOpen) {
+              when (code) {
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                  if (declineHasOtherHomeApp) {
+                    declineFocusBack = !declineFocusBack
+                  }
+                }
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
+                  if (declineFocusBack || !declineHasOtherHomeApp) {
+                    dataDeclineScreenOpen = false
+                    dataFocusDecline = false
+                  } else {
+                    runCatching {
+                      context.startActivity(
+                        Intent(Intent.ACTION_DELETE).apply {
+                          data = Uri.fromParts("package", context.packageName, null)
+                          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        },
+                      )
+                    }
+                  }
+                }
+              }
+            } else {
+              when (code) {
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                  dataFocusDecline = !dataFocusDecline
+                }
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
+                  if (dataFocusDecline) {
+                    declineHasOtherHomeApp = queryHasEnabledOtherHomeApp(context)
+                    declineFocusBack = true
+                    dataDeclineScreenOpen = true
+                  } else {
+                    onAcceptDataNotice()
+                    if (isEditMode) {
+                      onStandaloneDataAccepted()
+                    } else {
+                      goNext()
+                    }
+                  }
+                }
+              }
             }
             true
           }
@@ -953,6 +1042,22 @@ internal fun SetupFlowOverlay(
       when (displayedStep) {
         SetupStepId.WELCOME -> SetupWelcomeStep()
 
+        SetupStepId.DATA -> if (displayedDataDeclineScreenOpen) {
+          SetupDeclineStep(
+            hasOtherHomeApp = declineHasOtherHomeApp,
+            restoreGuideUrl = restoreGuideUrl,
+            qrBitmap = restoreQrBitmap,
+            focusBack = declineFocusBack,
+          )
+        } else {
+          SetupDataStep(
+            isEditMode = isEditMode,
+            privacyUrl = privacyUrl,
+            qrBitmap = privacyQrBitmap,
+            focusDecline = dataFocusDecline,
+          )
+        }
+
         SetupStepId.PLATFORMS -> SetupPlatformsStep(
           isEditMode = isEditMode,
           regionCode = activeRegion,
@@ -1005,6 +1110,8 @@ internal fun SetupFlowOverlay(
       langFocusRow = langFocusRow,
       traktConnected = traktConnected,
       showDisconnectButton = traktOpenedConnected,
+      dataDeclineScreenOpen = dataDeclineScreenOpen,
+      declineHasOtherHomeApp = declineHasOtherHomeApp,
     )
     ScreenHint(items = hintItems)
 
@@ -1066,6 +1173,242 @@ private fun SetupWelcomeStep() {
       enabled = true,
       cornerDelayMs = 0,
     )
+  }
+}
+
+@Composable
+private fun SetupDataStep(
+  isEditMode: Boolean,
+  privacyUrl: String,
+  qrBitmap: androidx.compose.ui.graphics.ImageBitmap?,
+  focusDecline: Boolean,
+) {
+  val eyebrowText = if (isEditMode) {
+    SetupEditModeRules.formatEditEyebrow(
+      stringResource(R.string.frame_edit_eyebrow),
+      stringResource(R.string.setup_data_eyebrow),
+    )
+  } else {
+    stringResource(R.string.setup_data_eyebrow)
+  }
+  Box(
+    modifier = Modifier
+      .fillMaxSize()
+      .padding(start = pxToDp(120f), top = pxToDp(250f), end = pxToDp(120f)),
+  ) {
+    Column(modifier = Modifier.width(pxToDp(820f))) {
+      Text(
+        text = uppercaseUiText(eyebrowText),
+        style = FrameTypography.edge,
+        color = FrameColors.Ink60,
+      )
+      Spacer(modifier = Modifier.height(pxToDp(22f)))
+      Text(
+        text = stringResource(R.string.setup_data_title),
+        style = SetupTypography.h1Large,
+        modifier = Modifier.widthIn(max = pxToDp(820f)),
+      )
+      Spacer(modifier = Modifier.height(pxToDp(26f)))
+      Text(
+        text = stringResource(R.string.setup_data_body),
+        style = SetupTypography.lead,
+        modifier = Modifier.widthIn(max = pxToDp(780f)),
+      )
+      Spacer(modifier = Modifier.height(pxToDp(56f)))
+      Row(horizontalArrangement = Arrangement.spacedBy(pxToDp(24f))) {
+        ActionButton(
+          icon = FrameIcons.Play,
+          label = stringResource(R.string.setup_data_accept),
+          focused = !focusDecline,
+          enabled = true,
+          cornerDelayMs = 0,
+        )
+        ActionButton(
+          icon = null,
+          label = stringResource(R.string.setup_data_decline),
+          focused = focusDecline,
+          enabled = true,
+          cornerDelayMs = 0,
+        )
+      }
+    }
+
+    SetupQrRightColumn(
+      qrBitmap = qrBitmap,
+      displayUrl = privacyUrl
+        .lowercase(Locale.ROOT)
+        .removePrefix("https://")
+        .removePrefix("http://"),
+      subtitle = stringResource(R.string.setup_data_qr_label),
+    )
+  }
+}
+
+@Composable
+private fun SetupDeclineStep(
+  hasOtherHomeApp: Boolean,
+  restoreGuideUrl: String,
+  qrBitmap: androidx.compose.ui.graphics.ImageBitmap?,
+  focusBack: Boolean,
+) {
+  Box(
+    modifier = Modifier
+      .fillMaxSize()
+      .padding(start = pxToDp(120f), top = pxToDp(250f), end = pxToDp(120f)),
+  ) {
+    Column(modifier = Modifier.width(pxToDp(840f))) {
+      Text(
+        text = uppercaseUiText(stringResource(R.string.setup_decline_eyebrow)),
+        style = FrameTypography.edge,
+        color = FrameColors.Ink60,
+      )
+      Spacer(modifier = Modifier.height(pxToDp(22f)))
+      Text(
+        text = stringResource(R.string.setup_decline_title),
+        style = SetupTypography.h1Large,
+        modifier = Modifier.widthIn(max = pxToDp(840f)),
+      )
+      Spacer(modifier = Modifier.height(pxToDp(22f)))
+      Text(
+        text = stringResource(
+          if (hasOtherHomeApp) R.string.setup_decline_body_uninstall else R.string.setup_decline_body_restore,
+        ),
+        style = SetupTypography.lead,
+        modifier = Modifier.widthIn(max = pxToDp(780f)),
+      )
+      Spacer(modifier = Modifier.height(pxToDp(56f)))
+      Row(horizontalArrangement = Arrangement.spacedBy(pxToDp(24f))) {
+        if (hasOtherHomeApp) {
+          ActionButton(
+            icon = null,
+            label = stringResource(R.string.setup_decline_remove),
+            focused = !focusBack,
+            enabled = true,
+            cornerDelayMs = 0,
+          )
+        }
+        ActionButton(
+          icon = null,
+          label = stringResource(R.string.setup_decline_back),
+          focused = focusBack || !hasOtherHomeApp,
+          enabled = true,
+          cornerDelayMs = 0,
+        )
+      }
+    }
+
+    if (!hasOtherHomeApp) {
+      SetupQrRightColumn(
+        qrBitmap = qrBitmap,
+        displayUrl = restoreGuideUrl
+          .lowercase(Locale.ROOT)
+          .removePrefix("https://")
+          .removePrefix("http://"),
+        subtitle = stringResource(R.string.setup_decline_qr_label),
+      )
+    }
+  }
+}
+
+private fun queryHasEnabledOtherHomeApp(context: Context): Boolean {
+  val pm = context.packageManager
+  val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+  val enabledHomePackages = runCatching {
+    TelemetryConsentRules.realHomePackages(
+      pm.queryIntentActivities(homeIntent, 0)
+        .mapNotNull { r -> r.activityInfo?.packageName?.let { it to r.priority } },
+    )
+  }.getOrDefault(emptySet())
+  val stockStates = buildMap {
+    for (pkg in TelemetryConsentRules.STOCK_LAUNCHER_PACKAGES) {
+      val enabled = runCatching { pm.getApplicationInfo(pkg, 0).enabled }.getOrNull()
+      if (enabled != null) put(pkg, enabled)
+    }
+  }
+  return TelemetryConsentRules.hasEnabledOtherHomeApp(
+    framePackageName = context.packageName,
+    enabledHomePackages = enabledHomePackages,
+    stockLauncherEnabledStates = stockStates,
+  )
+}
+
+@Composable
+private fun SetupQrBox(
+  qrBitmap: androidx.compose.ui.graphics.ImageBitmap?,
+  contentDescription: String,
+) {
+  val reducedMotion = rememberReducedMotion()
+  val qrImageAlpha by animateFloatAsState(
+    targetValue = if (qrBitmap != null) 1f else 0f,
+    animationSpec = tween(durationMillis = if (reducedMotion) 0 else 250, easing = FrameMotion.Ease),
+    label = "setupQrImageAlpha",
+  )
+  Box(
+    modifier = Modifier
+      .size(pxToDp(300f))
+      // Item 23: a #000 70 % plate behind the code (the full box area) so the background never shows through.
+      .background(Color.Black.copy(alpha = 0.70f))
+      .padding(pxToDp(22f)),
+    contentAlignment = Alignment.Center,
+  ) {
+    FrameCorners(
+      visible = true,
+      cornerLength = pxToDp(26f),
+      strokeWidth = pxToDp(2f),
+      entryOffset = 0.dp,
+      outsetHorizontal = pxToDp(34f),
+      outsetVertical = pxToDp(34f),
+      color = FrameColors.Ink.copy(alpha = 0.70f),
+      durationMs = 0,
+      delayMs = 0,
+      modifier = Modifier.matchParentSize(),
+    )
+    if (qrBitmap != null) {
+      Image(
+        bitmap = qrBitmap,
+        contentDescription = contentDescription,
+        filterQuality = FilterQuality.None,
+        modifier = Modifier
+          .size(pxToDp(256f))
+          .graphicsLayer { alpha = qrImageAlpha },
+      )
+    }
+  }
+}
+
+@Composable
+private fun SetupQrRightColumn(
+  qrBitmap: androidx.compose.ui.graphics.ImageBitmap?,
+  displayUrl: String,
+  subtitle: String,
+) {
+  Box(
+    modifier = Modifier
+      .offset(x = pxToDp(980f), y = pxToDp(-10f))
+      .width(pxToDp(520f)),
+    contentAlignment = Alignment.TopCenter,
+  ) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+      SetupQrBox(
+        qrBitmap = qrBitmap,
+        contentDescription = subtitle,
+      )
+      Spacer(modifier = Modifier.height(pxToDp(36f)))
+      Text(
+        text = subtitle,
+        style = FrameTypography.edge,
+        color = FrameColors.Ink60,
+        maxLines = 1,
+      )
+      Spacer(modifier = Modifier.height(pxToDp(10f)))
+      Text(
+        text = displayUrl,
+        style = SetupTypography.traktUrl,
+        color = FrameColors.Ink55,
+        textAlign = TextAlign.Center,
+        maxLines = 2,
+      )
+    }
   }
 }
 
@@ -1690,35 +2033,10 @@ private fun SetupAccountStep(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.graphicsLayer { alpha = qrBlockAlpha },
       ) {
-        Box(
-          modifier = Modifier
-            .size(pxToDp(300f))
-            // Item 23: a #000 70 % plate behind the code (the full box area) so the background never shows through.
-            .background(Color.Black.copy(alpha = 0.70f))
-            .padding(pxToDp(22f)),
-          contentAlignment = Alignment.Center,
-        ) {
-          FrameCorners(
-            visible = true,
-            cornerLength = pxToDp(26f),
-            strokeWidth = pxToDp(2f),
-            entryOffset = 0.dp,
-            outsetHorizontal = pxToDp(34f),
-            outsetVertical = pxToDp(34f),
-            color = FrameColors.Ink.copy(alpha = 0.70f),
-            durationMs = 0,
-            delayMs = 0,
-            modifier = Modifier.matchParentSize(),
-          )
-          if (qrBitmap != null) {
-            Image(
-              bitmap = qrBitmap,
-              contentDescription = TraktClient.ACTIVATE_URL_DISPLAY,
-              filterQuality = FilterQuality.None,
-              modifier = Modifier.size(pxToDp(256f)),
-            )
-          }
-        }
+        SetupQrBox(
+          qrBitmap = qrBitmap,
+          contentDescription = TraktClient.ACTIVATE_URL_DISPLAY,
+        )
         Spacer(modifier = Modifier.height(pxToDp(40f)))
         val displayUrl = activateUrl
           .trim()
@@ -1896,6 +2214,8 @@ private fun buildSetupHintItems(
   langFocusRow: Int,
   traktConnected: Boolean,
   showDisconnectButton: Boolean,
+  dataDeclineScreenOpen: Boolean = false,
+  declineHasOtherHomeApp: Boolean = true,
 ): List<Pair<String, String>> {
   val ok = stringResource(R.string.key_ok)
   val back = stringResource(R.string.key_back)
@@ -1909,6 +2229,31 @@ private fun buildSetupHintItems(
   )
   return when (step) {
     SetupStepId.WELCOME -> listOf(ok to stringResource(R.string.onboarding_reel_start))
+    SetupStepId.DATA -> if (dataDeclineScreenOpen) {
+      if (declineHasOtherHomeApp) {
+        listOf(
+          stringResource(R.string.key_arrows_lr) to stringResource(R.string.hint_change),
+          ok to stringResource(R.string.hint_select),
+          back to stringResource(R.string.setup_decline_back),
+        )
+      } else {
+        listOf(
+          ok to stringResource(R.string.hint_select),
+          back to stringResource(R.string.setup_decline_back),
+        )
+      }
+    } else if (isEditMode) {
+      listOf(
+        stringResource(R.string.key_arrows_lr) to stringResource(R.string.hint_change),
+        ok to stringResource(R.string.hint_select),
+      )
+    } else {
+      listOf(
+        stringResource(R.string.key_arrows_lr) to stringResource(R.string.hint_change),
+        ok to stringResource(R.string.hint_select),
+        back to backAction,
+      )
+    }
     SetupStepId.PLATFORMS -> {
       if (platOnContinueBtn || platRows.isEmpty()) {
         listOf(

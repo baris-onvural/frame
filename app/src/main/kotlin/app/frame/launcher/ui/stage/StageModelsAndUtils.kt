@@ -39,7 +39,6 @@ import app.frame.launcher.ui.theme.ArchivoW600Wdth100
 import app.frame.launcher.ui.theme.FrameMotion
 import app.frame.launcher.ui.theme.FrameTypography
 import java.io.File
-import java.text.Normalizer
 import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -208,28 +207,6 @@ internal fun queryInstalledLeanbackApps(
   return seen.values.toList()
 }
 
-internal data class SearchKeyToken(
-  val value: String? = null,
-  val label: String = "",
-  val isSpace: Boolean = false,
-  val isSeparator: Boolean = false,
-)
-
-internal fun buildSearchKeyboardTokens(
-  spaceLabel: String,
-  alphabet: String,
-  locale: Locale,
-): List<SearchKeyToken> = buildList {
-  add(SearchKeyToken(value = " ", label = spaceLabel, isSpace = true))
-  for (c in alphabet) {
-    add(SearchKeyToken(value = c.toString(), label = c.toString().uppercase(locale)))
-  }
-  add(SearchKeyToken(isSeparator = true))
-  for (c in "0123456789") {
-    add(SearchKeyToken(value = c.toString(), label = c.toString()))
-  }
-}
-
 internal val SEARCH_MENU_OPTIONS = listOf(
   R.string.menu_search_in_app,
   R.string.menu_move,
@@ -250,14 +227,8 @@ internal val DRAWER_MENU_OPTIONS = listOf(
   R.string.menu_app_info,
 )
 
-private val COMBINING_MARKS_REGEX = Regex("\\p{Mn}+")
-
-internal fun foldSearchText(raw: String, locale: Locale): String {
-  val decomposed = Normalizer.normalize(raw.lowercase(locale), Normalizer.Form.NFD)
-  return COMBINING_MARKS_REGEX
-    .replace(decomposed, "")
-    .replace('\u0131', 'i')
-}
+internal fun foldSearchText(raw: String, locale: Locale): String =
+  app.frame.launcher.domain.rules.SearchRules.foldSearchText(raw, locale)
 
 internal val DEMO_INSTALLED_APPS: List<AppEntry> = listOf(
   AppEntry(id = "demo_hbomax", name = "HBO Max", role = "series", packageName = "com.wbd.stream", logoPath = null, itemIds = emptyList()),
@@ -648,15 +619,28 @@ internal fun computeSearchResults(
   searchQuery: String,
   visibleApps: List<AppEntry>,
   itemsById: Map<String, MediaItem>,
+  tmdbEntries: List<app.frame.launcher.domain.rules.SearchRules.TmdbSearchEntry>,
+  tmdbNotInApps: Set<String>,
   currentLocale: Locale,
-): Pair<List<MediaItem>, Int> {
-  if (!searchOpen) return emptyList<MediaItem>() to 0
+): app.frame.launcher.domain.rules.SearchRules.MergeResult {
+  if (!searchOpen) {
+    return app.frame.launcher.domain.rules.SearchRules.MergeResult(emptyList(), 0, 0, emptySet())
+  }
   if (searchPersonId != null) {
     val avail = searchPersonResults.count { it.id !in searchPersonNotInApps }
-    return searchPersonResults to avail
+    val firstNotInApps = searchPersonResults.indexOfFirst { it.id in searchPersonNotInApps }
+    val divider = if (firstNotInApps < 0) searchPersonResults.size else firstNotInApps
+    return app.frame.launcher.domain.rules.SearchRules.MergeResult(
+      items = searchPersonResults,
+      inAppsCount = avail,
+      dividerIndex = divider,
+      notInAppsIds = searchPersonNotInApps,
+    )
   }
   val q = foldSearchText(searchQuery.trim(), currentLocale)
-  if (q.isEmpty()) return emptyList<MediaItem>() to 0
+  if (q.isEmpty()) {
+    return app.frame.launcher.domain.rules.SearchRules.MergeResult(emptyList(), 0, 0, emptySet())
+  }
   val isTitle: (MediaItem) -> Boolean = {
     val normKind = LiveDataRules.normalizeKind(it.kind)
     normKind == LiveDataRules.KIND_MOVIE || normKind == LiveDataRules.KIND_SERIES
@@ -666,18 +650,23 @@ internal fun computeSearchResults(
     .filter(isTitle)
     .distinctBy { it.id }
 
-  fun matchRank(title: String): Int {
-    val folded = foldSearchText(title, currentLocale)
-    val wordMatch = folded.split(Regex("[\\s:.-]+")).any { it.startsWith(q) }
-    return when {
-      folded.startsWith(q) -> 0
-      wordMatch -> 1
-      else -> 2
-    }
-  }
+  val localMatches = inAppsPool.filter { foldSearchText(it.title, currentLocale).contains(q) }
+  val installedDockAppIds = visibleApps.filter { it.installed }.mapTo(mutableSetOf()) { it.id }
+  val allDockAppIds = visibleApps.mapTo(mutableSetOf()) { it.id }
 
-  val inAppsMatches = inAppsPool
-    .filter { foldSearchText(it.title, currentLocale).contains(q) }
-    .sortedBy { matchRank(it.title) }
-  return inAppsMatches to inAppsMatches.size
+  val merged = app.frame.launcher.domain.rules.SearchRules.mergeAndOrder(
+    localMatches = localMatches,
+    tmdbEntries = tmdbEntries,
+    query = searchQuery,
+    locale = currentLocale,
+    installedDockAppIds = installedDockAppIds,
+    allDockAppIds = allDockAppIds,
+    scopedAppId = searchScopeApp?.id,
+  )
+  val effectiveNotInApps = if (searchScopeApp == null) {
+    merged.notInAppsIds + tmdbNotInApps.filter { id -> merged.items.any { it.id == id && it.mediaType != "person" } }
+  } else {
+    merged.notInAppsIds
+  }
+  return merged.copy(notInAppsIds = effectiveNotInApps)
 }

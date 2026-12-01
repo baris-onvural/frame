@@ -60,6 +60,9 @@ import kotlinx.coroutines.withContext
 class FrameWakeController(
   private val appContext: Context,
   private val onScreenOnCallback: () -> Unit = {},
+  private val onWakeTraceStart: () -> Unit = {},
+  private val onWakeTraceStop: (String) -> Unit = {},
+  private val onWakeTraceCancel: () -> Unit = {},
 ) {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -157,6 +160,7 @@ class FrameWakeController(
 
   /** Called by `MainActivity` once its wake intro window has drawn and committed an opaque frame. */
   fun onWakeIntroFrameCommitted() {
+    onWakeTraceStop("committed")
     if (Looper.myLooper() == Looper.getMainLooper()) {
       handleCoverEvent(WakeCoverEvent.IntroFrameCommitted)
     } else {
@@ -166,6 +170,7 @@ class FrameWakeController(
 
   /** Called by `MainActivity` if the 3 s wake self-rescue fires before an opaque frame committed. */
   fun onWakeRescueTriggered() {
+    onWakeTraceCancel()
     if (Looper.myLooper() == Looper.getMainLooper()) {
       handleCoverEvent(WakeCoverEvent.RescueTriggered)
     } else {
@@ -174,6 +179,7 @@ class FrameWakeController(
   }
 
   private fun onScreenOff() {
+    onWakeTraceCancel()
     pendingWakeIntroRelaunch = false
     wakeJob?.cancel()
     wakeJob = null
@@ -215,6 +221,7 @@ class FrameWakeController(
 
   private fun onScreenOn() {
     onScreenOnCallback()
+    onWakeTraceStart()
     wakeJob?.cancel()
     if (selfWakeHandled) {
       selfWakeHandled = false

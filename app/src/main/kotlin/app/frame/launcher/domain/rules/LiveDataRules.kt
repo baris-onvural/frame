@@ -20,6 +20,7 @@ object LiveDataRules {
   const val FILE_TMDB_DETAIL_CACHE = "tmdb_detail_cache.json"
   const val FILE_TMDB_MATCH_CACHE = "tmdb_match_cache.json"
   const val FILE_PERSON_SEARCH_CACHE = "person_search_cache.json"
+  const val PERSON_SEARCH_CACHE_VERSION = 2
   const val DETAIL_CACHE_TTL_MS = 7L * 24 * 60 * 60 * 1000
   const val MATCH_CACHE_TTL_MS = 30L * 24 * 60 * 60 * 1000
 
@@ -30,6 +31,8 @@ object LiveDataRules {
   const val DEFAULT_ENGLISH_LANGUAGE = "en-US"
   const val TMDB_NETWORK_TIMEOUT_MS = 12_000L
   const val TMDB_CONCURRENCY_LIMIT = 4
+  /** PrepQueue input pause delay (ms); search typing pause derives from this. */
+  const val INPUT_RESUME_DELAY_MS = 1500L
 
   // TV provider freshness (§11.5) & filtering
   const val TV_FRESHNESS_STALE_DAYS = 7L
@@ -131,6 +134,7 @@ object LiveDataRules {
   // Canonical internal item kinds
   const val KIND_MOVIE = "movie"
   const val KIND_SERIES = "series"
+  const val KIND_PERSON = "person"
   const val KIND_LIVE = "live"
   const val KIND_VIDEO = "video"
   const val KIND_TRAILER = "trailer"

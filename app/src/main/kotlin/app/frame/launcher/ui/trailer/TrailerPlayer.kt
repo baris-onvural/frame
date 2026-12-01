@@ -569,6 +569,10 @@ class TrailerPlayerController {
   /** Called when the overlay becomes visible (cold or from a warm player). Keeps `hasPlayerReady`. */
   internal fun markOpened() {
     openedAtMs = SystemClock.elapsedRealtime()
+    app.frame.launcher.FrameAppGraph.getIfInitialized()?.telemetry?.let { t ->
+      t.startNamedTrace("trailer_first_frame")
+      t.logEvent("trailer_opened")
+    }
     sessionWasWarm = hasPlayerReady
     isPlaying = false
     hasFirstFramePlayed = false
@@ -948,6 +952,11 @@ fun TrailerPlayer(
           TrailerPlayerSpec.TAG,
           "firstFrameMs=${controller.firstFrameElapsedMs()} warm=true host=${controller.host} (already playing)",
         )
+        app.frame.launcher.FrameAppGraph.getIfInitialized()?.telemetry?.stopNamedTrace(
+          name = "trailer_first_frame",
+          attributes = mapOf("warm" to "true"),
+          metrics = mapOf("first_frame_ms" to controller.firstFrameElapsedMs()),
+        )
         Log.i(TrailerPlayerSpec.TAG, "muted->unmuted volume=100 key=$key")
       }
     }
@@ -1088,7 +1097,13 @@ fun TrailerPlayer(
                       controller.hasFirstFramePlayed = true
                       controller.isPlaying = true
                       if (firstFrame) {
-                        Log.i(TrailerPlayerSpec.TAG, "firstFrameMs=${controller.firstFrameElapsedMs()} warm=${controller.sessionWasWarm} host=${controller.host}")
+                        val firstFrameMs = controller.firstFrameElapsedMs()
+                        Log.i(TrailerPlayerSpec.TAG, "firstFrameMs=$firstFrameMs warm=${controller.sessionWasWarm} host=${controller.host}")
+                        app.frame.launcher.FrameAppGraph.getIfInitialized()?.telemetry?.stopNamedTrace(
+                          name = "trailer_first_frame",
+                          attributes = mapOf("warm" to controller.sessionWasWarm.toString()),
+                          metrics = mapOf("first_frame_ms" to firstFrameMs),
+                        )
                         Log.i(TrailerPlayerSpec.TAG, "playing first frame key=$sessionKey")
                         controller.webView?.evaluateJavascript("frameUnmute();", null)
                         Log.i(TrailerPlayerSpec.TAG, "muted->unmuted volume=100 key=$sessionKey")

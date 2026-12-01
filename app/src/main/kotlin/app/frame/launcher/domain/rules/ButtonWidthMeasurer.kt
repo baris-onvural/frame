@@ -104,7 +104,7 @@ object ButtonWidthMeasurer {
         add(resources.getString(R.string.action_install) to "")
         add(resources.getString(R.string.action_open_search) to "")
         add(resources.getString(R.string.action_open_drawer) to "")
-        add(resources.getString(R.string.action_watch_trailer) to "YouTube")
+        add(resources.getString(R.string.action_watch_trailer) to "")
         add(resources.getString(R.string.action_watch) to "")
       }
       for (item in items) {

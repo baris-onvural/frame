@@ -1014,6 +1014,7 @@ class LiveCatalogBuilder(
     dockAppOrder: List<String>,
     choices: SetupLanguageChoices,
     regionPriorities: Map<Int, Int>,
+    markEmptyProvidersAsNotInApps: Boolean = false,
     nowMs: Long = System.currentTimeMillis(),
     searchLogger: (String) -> Unit = { msg -> runCatching { Log.i(LiveDataRules.LOG_TAG_SEARCH, msg) } },
   ): Pair<List<MediaItem>, Set<String>> = enrichPersonResultItemsImpl(
@@ -1022,9 +1023,15 @@ class LiveCatalogBuilder(
     dockAppOrder = dockAppOrder,
     choices = choices,
     regionPriorities = regionPriorities,
+    markEmptyProvidersAsNotInApps = markEmptyProvidersAsNotInApps,
     nowMs = nowMs,
     searchLogger = searchLogger,
   )
+
+  internal suspend fun searchTmdbMulti(
+    query: String,
+    choices: SetupLanguageChoices,
+  ): TextSearchQueryResult = searchTmdbMultiImpl(query = query, choices = choices)
 
   suspend fun buildPersonDockTitles(
     personId: Int,

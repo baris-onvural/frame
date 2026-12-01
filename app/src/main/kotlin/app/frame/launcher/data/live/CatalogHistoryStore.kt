@@ -54,6 +54,7 @@ data class CachedPersonSearchItem(
   val originalTitle: String? = null,
   val originalLanguage: String = "",
   val backdropPath: String = "",
+  val posterPath: String? = null,
   val overview: String = "",
   val year: String = "",
   val matchedAppIds: List<String> = emptyList(),
@@ -71,6 +72,7 @@ data class CachedPersonSearchResult(
   val items: List<CachedPersonSearchItem> = emptyList(),
   val nextMoviePage: Int = 2,
   val totalMoviePages: Int = 1,
+  val schemaVersion: Int = 1,
 )
 
 @Serializable
@@ -289,12 +291,15 @@ class CatalogHistoryStore(private val filesDir: File) {
   }
 
   fun loadPersonSearchCache(cacheKey: String, todayEpochDay: Long): CachedPersonSearchResult? = synchronized(personSearchLock) {
+    val currentVersion = LiveDataRules.PERSON_SEARCH_CACHE_VERSION
     val mem = personSearchMemEntries
     if (mem != null && personSearchMemDay == todayEpochDay) {
-      return mem[cacheKey]?.takeIf { it.epochDay == todayEpochDay }
+      return mem[cacheKey]?.takeIf { it.epochDay == todayEpochDay && it.schemaVersion == currentVersion }
     }
     val disk = readJson(personSearchCacheFile, PersonSearchCacheStore())
-    val todayEntries = disk.entries.filterValues { it.epochDay == todayEpochDay }.toMutableMap()
+    val todayEntries = disk.entries
+      .filterValues { it.epochDay == todayEpochDay && it.schemaVersion == currentVersion }
+      .toMutableMap()
     personSearchMemDay = todayEpochDay
     personSearchMemEntries = todayEntries
     return todayEntries[cacheKey]
@@ -302,14 +307,16 @@ class CatalogHistoryStore(private val filesDir: File) {
 
   fun savePersonSearchCache(cacheKey: String, result: CachedPersonSearchResult) = synchronized(personSearchLock) {
     val currentDay = result.epochDay
+    val currentVersion = LiveDataRules.PERSON_SEARCH_CACHE_VERSION
     val base = if (personSearchMemEntries != null && personSearchMemDay == currentDay) {
       personSearchMemEntries!!
     } else {
       readJson(personSearchCacheFile, PersonSearchCacheStore())
         .entries
-        .filterValues { it.epochDay == currentDay }
+        .filterValues { it.epochDay == currentDay && it.schemaVersion == currentVersion }
         .toMutableMap()
     }
+    base.entries.removeIf { it.value.epochDay != currentDay || it.value.schemaVersion != currentVersion }
     base[cacheKey] = result
     personSearchMemDay = currentDay
     personSearchMemEntries = base

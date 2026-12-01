@@ -55,6 +55,19 @@
     <string name="setup_account_eyebrow">Account · optional</string>
     <string name="setup_account_title">Keep your watch history on Trakt.</string>
     <string name="setup_account_body">Your watchlist and progress stay with you, even on a new device.</string>
+    <string name="setup_data_eyebrow">Data</string>
+    <string name="setup_data_title">Frame shares crash and usage data.</string>
+    <string name="setup_data_body">Crashes, performance, device facts, and which platforms or features you use are sent to Firebase. Titles you watch, search text, Trakt history, and location are never collected.</string>
+    <string name="setup_data_accept">Accept</string>
+    <string name="setup_data_decline">Decline</string>
+    <string name="setup_data_qr_label">Privacy notice</string>
+    <string name="setup_decline_eyebrow">Decline</string>
+    <string name="setup_decline_title">Frame can\'t be used without this.</string>
+    <string name="setup_decline_body_uninstall">You can remove Frame. Your TV\'s own home screen will come back.</string>
+    <string name="setup_decline_body_restore">Before removing Frame, bring back your TV\'s original home screen, or the TV will be left without one. Scan the code with your phone for the steps.</string>
+    <string name="setup_decline_remove">Remove Frame</string>
+    <string name="setup_decline_back">Back</string>
+    <string name="setup_decline_qr_label">Restore guide</string>
     <plurals name="setup_trakt_connected">
         <item quantity="one">Trakt connected · %1$d title</item>
         <item quantity="other">Trakt connected · %1$d titles</item>
@@ -90,6 +103,7 @@
     <string name="about_justwatch">Platform data: JustWatch</string>
     <string name="about_open_source">Open source · %1$s</string>
     <string name="about_support">Free · Support it: %1$s</string>
+    <string name="about_telemetry">Diagnostics &amp; usage data · on · %1$s</string>
     <string name="about_version_update_available">%1$s · %2$s available</string>
     <string name="notice_update_available">Frame %1$s is available · System › Frame › About</string>
 
@@ -182,6 +196,8 @@
     <string name="cast_role_director">Director</string>
     <string name="cast_role_creator">Created by</string>
     <string name="cast_role_cast">Cast</string>
+    <string name="search_person_role_actor">Actor</string>
+    <string name="search_person_view_titles">View titles</string>
     <string name="hint_other_titles">other titles</string>
     <string name="search_person_loading">Finding titles on your platforms…</string>
     <string name="search_person_empty">No titles for %1$s on your platforms.</string>

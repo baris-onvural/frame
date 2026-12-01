@@ -19,6 +19,7 @@ build/
 .kotlin/
 .claude/settings.local.json
 design/review/banner/raw/
+app/google-services.json
 
 # TMDB API reference (fetched locally by scripts/fetch-tmdb-docs.sh; owned by TMDB, not redistributed)
 docs/tmdb/

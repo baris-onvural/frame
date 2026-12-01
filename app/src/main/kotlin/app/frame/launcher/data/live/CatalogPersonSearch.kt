@@ -40,6 +40,12 @@ internal data class PersonTvCandidate(
   val isDirectorOrCreator: Boolean,
 )
 
+internal data class PersonCreditCandidate(
+  val item: TmdbDiscoverItem,
+  val mediaType: String,
+  val isDirectorOrCreator: Boolean,
+)
+
 internal data class PersonSortableEntry(
   val mediaItem: MediaItem,
   val notInApps: Boolean,
@@ -123,6 +129,7 @@ internal fun LiveCatalogBuilder.streamPersonDockTitlesImpl(
           genreIds = entry.genreIds,
           dur = "",
           backdropPath = entry.backdropPath,
+          posterPath = entry.posterPath,
           line = entry.overview,
           logoPath = entry.logoPath,
           link = "https://www.themoviedb.org/${entry.mediaType}/${entry.tmdbId}",
@@ -336,121 +343,8 @@ internal fun LiveCatalogBuilder.streamPersonDockTitlesImpl(
       }
     }
 
-    // 1. Primary films request in one discover/movie call -> emit immediately, then resolve providers (6)
-    val primaryDiscoverJob = if (dockProviderIds.isNotEmpty()) {
-      launch {
-        val discStartNs = System.nanoTime()
-        val discoverResp = tmdbClient.discoverMoviesForPerson(
-          personId = personId,
-          region = region,
-          language = language,
-          providerIds = dockProviderIds,
-          page = 1,
-        )
-        searchLogger(
-          "stage=discover_primary elapsedMs=${elapsedMs(discStartNs)} totalMs=${elapsedMs()} " +
-            "count=${discoverResp?.results?.size ?: 0} personId=$personId",
-        )
-        if (discoverResp != null) {
-          val newlyAdded = mutableListOf<TmdbDiscoverItem>()
-          val snap = stateMutex.withLock {
-            anyNetworkSuccess = true
-            totalMoviePages = discoverResp.totalPages.coerceAtLeast(1)
-            nextMoviePage = 2
-            val hasAnyInstalledDock = dockEntries.any { it.id in installedIds }
-            discoverResp.results.forEach { disc ->
-              val key = "movie:${disc.id}"
-              if (!entriesByKey.containsKey(key)) {
-                val built = buildEntryFromDiscover(
-                  disc = disc,
-                  mediaType = "movie",
-                  matchedProviders = emptyList(),
-                  notInAppsDefault = !hasAnyInstalledDock,
-                  isDirector = key in directorKeys,
-                  seq = stableSeq++,
-                )
-                if (built != null) {
-                  entriesByKey[key] = built
-                  newlyAdded += disc
-                }
-              }
-            }
-            if (newlyAdded.isNotEmpty()) buildProgressSnapshot(isFinal = false) else null
-          }
-          if (snap != null) emitSnapshot(snap, "discover_primary")
-          if (newlyAdded.isNotEmpty()) {
-            resolveMovieProvidersInParallel(
-              movies = newlyAdded,
-              fallbackProviders = emptyList(),
-              stageLabel = "movie_providers_primary",
-            )
-          }
-        }
-      }
-    } else {
-      null
-    }
-
-    // 1b. Optional fallbackRegion films (e.g. Apple TV+ 350 -> US) in parallel
-    val fallbackJobs = fallbackGroups.map { (fbRegion, fbEntries) ->
-      val fbProviderIds = fbEntries.flatMap { it.tmdbProviderIds }.distinct()
-      if (fbProviderIds.isEmpty()) return@map null
-      launch {
-        val fbStartNs = System.nanoTime()
-        val fbResp = tmdbClient.discoverMoviesForPerson(
-          personId = personId,
-          region = fbRegion,
-          language = language,
-          providerIds = fbProviderIds,
-          page = 1,
-        )
-        searchLogger(
-          "stage=discover_fallback region=$fbRegion elapsedMs=${elapsedMs(fbStartNs)} " +
-            "totalMs=${elapsedMs()} count=${fbResp?.results?.size ?: 0} personId=$personId",
-        )
-        if (fbResp != null) {
-          val fbAppIds = rankDockProviders(
-            fbEntries.map { it.id },
-            dockAppOrder,
-            installedIds,
-            regionPriorities,
-          )
-          val fbNotInApps = fbAppIds.none { it in installedIds }
-          val newlyAdded = mutableListOf<TmdbDiscoverItem>()
-          val snap = stateMutex.withLock {
-            anyNetworkSuccess = true
-            fbResp.results.forEach { disc ->
-              val key = "movie:${disc.id}"
-              if (!entriesByKey.containsKey(key)) {
-                val built = buildEntryFromDiscover(
-                  disc = disc,
-                  mediaType = "movie",
-                  matchedProviders = fbAppIds,
-                  notInAppsDefault = fbNotInApps,
-                  isDirector = key in directorKeys,
-                  seq = stableSeq++,
-                )
-                if (built != null) {
-                  entriesByKey[key] = built
-                  newlyAdded += disc
-                }
-              }
-            }
-            if (newlyAdded.isNotEmpty()) buildProgressSnapshot(isFinal = false) else null
-          }
-          if (snap != null) emitSnapshot(snap, "discover_fallback_$fbRegion")
-          if (newlyAdded.isNotEmpty()) {
-            resolveMovieProvidersInParallel(
-              movies = newlyAdded,
-              fallbackProviders = fbAppIds,
-              stageLabel = "movie_providers_$fbRegion",
-            )
-          }
-        }
-      }
-    }
-
-    // 2. Combined credits -> director/creator tags + filtered top-20 TV series -> light watch/providers (concurrency 6)
+    // Filmography comes from combined credits (movies + TV, acting + directing/creator).
+    // Availability (watch/providers) is fetched lazily for visible cards in StageEffects.
     val creditsJob = launch {
       val creditsStartNs = System.nanoTime()
       val creditsResp = tmdbClient.fetchPersonCombinedCredits(personId, language)
@@ -458,80 +352,37 @@ internal fun LiveCatalogBuilder.streamPersonDockTitlesImpl(
         searchLogger("stage=credits_fetch elapsedMs=${elapsedMs(creditsStartNs)} totalMs=${elapsedMs()} failed=true personId=$personId")
         return@launch
       }
-      val dirKeys = extractDirectorOrCreatorKeysImpl(creditsResp)
-      val tvCandidates = filterPersonTvCreditsImpl(creditsResp, LiveDataRules.PERSON_TV_CANDIDATE_CAP)
+      val candidates = filterPersonCombinedCreditsImpl(creditsResp)
       searchLogger(
         "stage=credits_fetch elapsedMs=${elapsedMs(creditsStartNs)} totalMs=${elapsedMs()} " +
-          "cast=${creditsResp.cast.size} crew=${creditsResp.crew.size} tvCandidates=${tvCandidates.size} personId=$personId",
+          "cast=${creditsResp.cast.size} crew=${creditsResp.crew.size} filtered=${candidates.size} personId=$personId",
       )
 
-      val updatedSnapshot = stateMutex.withLock {
+      val snap = stateMutex.withLock {
         anyNetworkSuccess = true
-        directorKeys.addAll(dirKeys)
-        var reordered = false
-        entriesByKey.forEach { (k, existing) ->
-          if (k in directorKeys && !existing.isDirectorOrCreator) {
-            entriesByKey[k] = existing.copy(isDirectorOrCreator = true)
-            reordered = true
-          }
-        }
-        if (reordered && preferDirectorFirst && entriesByKey.isNotEmpty()) {
-          buildProgressSnapshot(isFinal = false)
-        } else {
-          null
-        }
-      }
-      if (updatedSnapshot != null) emitSnapshot(updatedSnapshot, "credits_reorder")
-
-      val tvProvStartNs = System.nanoTime()
-      val tvMatchedCount = AtomicInteger(0)
-      coroutineScope {
-        tvCandidates.forEach { cand ->
-          launch {
-            val tvId = cand.item.id
-            val key = "tv:$tvId"
-            val cachedDetail = memDetailCache?.get(key)
-            val watchSection = cachedDetail?.watchProviders
-              ?: providerSemaphore.withPermit { tmdbClient.fetchTvWatchProviders(tvId) }
-              ?: return@launch
-            val providers = resolveProvidersForWatchSection(
-              watchProviders = watchSection,
-              region = region,
-              dockOrder = dockAppOrder,
-              installedIds = installedIds,
-              regionPriorities = regionPriorities,
-              excludeAggregators = true,
+        candidates.forEach { cand ->
+          val key = "${cand.mediaType}:${cand.item.id}"
+          if (cand.isDirectorOrCreator) directorKeys.add(key)
+          if (!entriesByKey.containsKey(key)) {
+            val built = buildEntryFromDiscover(
+              disc = cand.item,
+              mediaType = cand.mediaType,
+              matchedProviders = emptyList(),
+              notInAppsDefault = true,
+              isDirector = cand.isDirectorOrCreator,
+              seq = stableSeq++,
             )
-            if (providers.isEmpty()) return@launch
-            tvMatchedCount.incrementAndGet()
-            val notInApps = providers.none { it in installedIds }
-            val isDir = cand.isDirectorOrCreator || key in dirKeys
-            val snap = stateMutex.withLock {
-              if (entriesByKey.containsKey(key)) return@withLock null
-              val built = buildEntryFromDiscover(
-                disc = cand.item,
-                mediaType = "tv",
-                matchedProviders = providers,
-                notInAppsDefault = notInApps,
-                isDirector = isDir,
-                seq = stableSeq++,
-              ) ?: return@withLock null
+            if (built != null) {
               entriesByKey[key] = built
-              buildProgressSnapshot(isFinal = false)
             }
-            if (snap != null) emitSnapshot(snap, "tv_providers")
           }
         }
+        if (entriesByKey.isNotEmpty()) buildProgressSnapshot(isFinal = false) else null
       }
-      searchLogger(
-        "stage=provider_checks mediaType=tv elapsedMs=${elapsedMs(tvProvStartNs)} totalMs=${elapsedMs()} " +
-          "checked=${tvCandidates.size} matched=${tvMatchedCount.get()} personId=$personId",
-      )
+      if (snap != null) emitSnapshot(snap, "combined_credits")
     }
 
     // Ensure criticalGate always completes even if all requests return 0 items so lazy loader doesn't hang.
-    primaryDiscoverJob?.join()
-    fallbackJobs.forEach { it?.join() }
     creditsJob.join()
     criticalGate.complete(Unit)
   }
@@ -550,6 +401,7 @@ internal fun LiveCatalogBuilder.streamPersonDockTitlesImpl(
         originalTitle = item.originalTitle,
         originalLanguage = item.originalLanguage,
         backdropPath = item.backdropPath,
+        posterPath = item.posterPath,
         overview = item.line,
         year = item.year,
         matchedAppIds = item.alsoAppIds,
@@ -566,8 +418,9 @@ internal fun LiveCatalogBuilder.streamPersonDockTitlesImpl(
       result = CachedPersonSearchResult(
         epochDay = todayEpochDay,
         items = cachedEntries,
-        nextMoviePage = nextMoviePage,
-        totalMoviePages = totalMoviePages,
+        nextMoviePage = 2,
+        totalMoviePages = 1,
+        schemaVersion = LiveDataRules.PERSON_SEARCH_CACHE_VERSION,
       ),
     )
   }
@@ -576,9 +429,9 @@ internal fun LiveCatalogBuilder.streamPersonDockTitlesImpl(
     items = finalSorted.map { it.mediaItem },
     notInAppsIds = finalSorted.filter { it.notInApps }.mapTo(mutableSetOf()) { it.mediaItem.id },
     isLoading = false,
-    hasMoreMoviePages = nextMoviePage <= totalMoviePages,
-    nextMoviePage = nextMoviePage,
-    totalMoviePages = totalMoviePages,
+    hasMoreMoviePages = false,
+    nextMoviePage = 2,
+    totalMoviePages = 1,
     fromCache = false,
     isFinal = true,
   )
@@ -682,6 +535,7 @@ internal suspend fun LiveCatalogBuilder.enrichPersonResultItemsImpl(
   dockAppOrder: List<String>,
   choices: SetupLanguageChoices,
   regionPriorities: Map<Int, Int>,
+  markEmptyProvidersAsNotInApps: Boolean = false,
   nowMs: Long = System.currentTimeMillis(),
   searchLogger: (String) -> Unit = { msg -> runCatching { Log.i(LiveDataRules.LOG_TAG_SEARCH, msg) } },
 ): Pair<List<MediaItem>, Set<String>> = coroutineScope {
@@ -792,7 +646,12 @@ internal suspend fun LiveCatalogBuilder.enrichPersonResultItemsImpl(
       regionPriorities = regionPriorities,
     ) ?: original
 
-    if (resolvedProviders.isNotEmpty() && resolvedProviders.none { it in installedIds }) {
+    val isNotInApps = if (markEmptyProvidersAsNotInApps) {
+      resolvedProviders.none { it in installedIds }
+    } else {
+      resolvedProviders.isNotEmpty() && resolvedProviders.none { it in installedIds }
+    }
+    if (isNotInApps) {
       notInApps += mat.id
     }
     mat
@@ -839,7 +698,7 @@ private fun LiveCatalogBuilder.materializePersonDetailItem(
   )
 }
 
-private fun LiveCatalogBuilder.buildLightweightPersonMediaItem(
+internal fun LiveCatalogBuilder.buildLightweightPersonMediaItem(
   disc: TmdbDiscoverItem,
   mediaType: String,
   language: String,
@@ -879,6 +738,7 @@ private fun LiveCatalogBuilder.buildLightweightPersonMediaItem(
     genreIds = disc.genreIds,
     dur = "",
     backdropPath = disc.backdropPath.orEmpty(),
+    posterPath = disc.posterPath,
     line = disc.overview.orEmpty(),
     logoPath = null,
     link = "https://www.themoviedb.org/$mediaType/${disc.id}",
@@ -897,13 +757,14 @@ private fun LiveCatalogBuilder.buildLightweightPersonMediaItem(
   )
 }
 
-private fun buildPersonCacheKey(
+internal fun buildPersonCacheKey(
   personId: Int,
   region: String,
   dockAppOrder: List<String>,
   detailSig: String,
   preferDirectorFirst: Boolean,
-): String = "$personId|$region|${dockAppOrder.joinToString(",")}|$detailSig|dir=$preferDirectorFirst"
+  version: Int = LiveDataRules.PERSON_SEARCH_CACHE_VERSION,
+): String = "$personId|$region|${dockAppOrder.joinToString(",")}|$detailSig|dir=$preferDirectorFirst|v=$version"
 
 internal suspend fun LiveCatalogBuilder.buildPersonDockTitlesImpl(
   personId: Int,
@@ -985,11 +846,72 @@ internal fun filterPersonTvCreditsImpl(
     .take(cap.coerceAtLeast(0))
 }
 
+internal fun filterPersonCombinedCreditsImpl(
+  credits: TmdbPersonCombinedCreditsResponse,
+): List<PersonCreditCandidate> {
+  val byKey = linkedMapOf<String, PersonCreditCandidate>()
+
+  credits.cast.forEach { item ->
+    if (item.adult) return@forEach
+    val mt = item.mediaType ?: return@forEach
+    if (mt == "tv") {
+      if (LiveDataRules.EXCLUDED_GENRES_SERIES_NOISE.any { g -> g in item.genreIds }) return@forEach
+      if (isSelfOrGuestCharacterImpl(item.character)) return@forEach
+      val epCount = item.episodeCount
+      if (epCount != null && epCount <= LiveDataRules.PERSON_MAX_EPISODE_GUEST_COUNT) return@forEach
+    } else if (mt != "movie") {
+      return@forEach
+    }
+    val key = "$mt:${item.id}"
+    val prev = byKey[key]
+    if (prev == null || item.popularity > prev.item.popularity) {
+      byKey[key] = PersonCreditCandidate(
+        item = item,
+        mediaType = mt,
+        isDirectorOrCreator = prev?.isDirectorOrCreator ?: false,
+      )
+    }
+  }
+
+  credits.crew.forEach { crewItem ->
+    if (crewItem.adult) return@forEach
+    val mt = crewItem.mediaType ?: return@forEach
+    if (mt == "tv") {
+      if (LiveDataRules.EXCLUDED_GENRES_SERIES_NOISE.any { g -> g in crewItem.genreIds }) return@forEach
+    } else if (mt != "movie") {
+      return@forEach
+    }
+    val isDir = crewItem.job.equals("Director", ignoreCase = true) ||
+      crewItem.job.equals("Creator", ignoreCase = true) ||
+      crewItem.department.equals("Directing", ignoreCase = true)
+    if (!isDir) return@forEach
+    val disc = crewItem.toDiscoverItem()
+    val key = "$mt:${disc.id}"
+    val prev = byKey[key]
+    if (prev == null) {
+      byKey[key] = PersonCreditCandidate(item = disc, mediaType = mt, isDirectorOrCreator = true)
+    } else {
+      byKey[key] = prev.copy(
+        item = if (disc.popularity > prev.item.popularity) disc else prev.item,
+        isDirectorOrCreator = true,
+      )
+    }
+  }
+
+  return byKey.values.toList()
+}
+
 internal fun sortPersonEntriesImpl(
   entries: List<PersonSortableEntry>,
   preferDirectorFirst: Boolean,
 ): List<PersonSortableEntry> = entries.sortedWith(
-  compareBy<PersonSortableEntry> { if (it.notInApps) 1 else 0 }
+  compareBy<PersonSortableEntry> {
+    when {
+      !it.notInApps && it.mediaItem.alsoAppIds.isNotEmpty() -> 0
+      it.notInApps && it.mediaItem.alsoAppIds.isNotEmpty() -> 1
+      else -> 2
+    }
+  }
     .thenBy { if (preferDirectorFirst && !it.isDirectorOrCreator) 1 else 0 }
     .thenByDescending { it.popularity }
     .thenBy { it.stableOrder },

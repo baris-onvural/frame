@@ -303,6 +303,7 @@ data class PersistedFrameState(
   val latestReleaseTag: String? = null,
   val lastUpdateCheckEpochMs: Long = 0L,
   val notifiedUpdateTag: String? = null,
+  val telemetryNoticeVersion: Int = 0,
 ) {
   fun resolvedUiLanguage(
     tvLanguageTag: String,
@@ -364,6 +365,8 @@ class FramePreferences(private val context: Context) {
     val LATEST_RELEASE_TAG = stringPreferencesKey("latest_release_tag")
     val LAST_UPDATE_CHECK_EPOCH_MS = longPreferencesKey("last_update_check_epoch_ms")
     val NOTIFIED_UPDATE_TAG = stringPreferencesKey("notified_update_tag")
+    val TELEMETRY_NOTICE_VERSION = intPreferencesKey("telemetry_notice_version")
+    val LAST_EXIT_REASON_TS = longPreferencesKey("last_exit_reason_ts")
     val SETUP_SETTINGS_MIGRATED = PREF_KEY_SETUP_SETTINGS_MIGRATED
   }
 
@@ -424,6 +427,7 @@ class FramePreferences(private val context: Context) {
         latestReleaseTag = prefs[Keys.LATEST_RELEASE_TAG],
         lastUpdateCheckEpochMs = prefs[Keys.LAST_UPDATE_CHECK_EPOCH_MS] ?: 0L,
         notifiedUpdateTag = prefs[Keys.NOTIFIED_UPDATE_TAG],
+        telemetryNoticeVersion = prefs[Keys.TELEMETRY_NOTICE_VERSION] ?: 0,
       )
     }
 
@@ -519,6 +523,25 @@ class FramePreferences(private val context: Context) {
     context.framePreferencesDataStore.edit { prefs ->
       prefs[Keys.ONBOARDED] = value
       writeMirroredOnboarded(context, value, commit = true)
+    }
+  }
+
+  suspend fun setTelemetryNoticeVersion(version: Int) {
+    context.framePreferencesDataStore.edit { prefs ->
+      prefs[Keys.TELEMETRY_NOTICE_VERSION] = version
+    }
+  }
+
+  suspend fun getLastExitReasonTimestampMs(): Long {
+    return context.framePreferencesDataStore.data
+      .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
+      .map { prefs -> prefs[Keys.LAST_EXIT_REASON_TS] ?: 0L }
+      .first()
+  }
+
+  suspend fun setLastExitReasonTimestampMs(timestampMs: Long) {
+    context.framePreferencesDataStore.edit { prefs ->
+      prefs[Keys.LAST_EXIT_REASON_TS] = timestampMs
     }
   }
 

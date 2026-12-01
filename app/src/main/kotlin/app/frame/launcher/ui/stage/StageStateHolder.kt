@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
+import app.frame.launcher.FrameAppGraph
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -57,6 +58,7 @@ import app.frame.launcher.data.model.LiveCatalog
 import app.frame.launcher.data.model.MediaItem
 import app.frame.launcher.data.trakt.TraktCacheSnapshot
 import app.frame.launcher.data.trakt.TraktClient
+import app.frame.launcher.domain.rules.SearchKeyToken
 import app.frame.launcher.domain.rules.ButtonWidthMeasurer
 import app.frame.launcher.domain.rules.CinemaDriftTracker
 import app.frame.launcher.domain.rules.CinemaSequenceRules
@@ -126,6 +128,7 @@ internal class StageStateHolder(
   val liveCatalogRepository: LiveCatalogRepository,
   val traktClient: TraktClient,
   val hasTvListingsPermission: () -> Boolean,
+  val onRequestVoiceSearch: (Locale, (String) -> Unit) -> Unit = { _, _ -> },
   val onboardingHostState: OnboardingHostState,
   val rootFocusRequester: FocusRequester,
   val drawerArtManager: DrawerArtManager,
@@ -242,7 +245,7 @@ internal class StageStateHolder(
   var searchScopeApp by mutableStateOf<AppEntry?>(null)
   var searchQuery by mutableStateOf("")
   var searchZone by mutableStateOf(SearchZone.KEYBOARD)
-  var searchKeyIndex by mutableIntStateOf(1)
+  var searchKeyIndex by mutableIntStateOf(0)
   var searchResultIndex by mutableIntStateOf(0)
   var searchResultHoldActive by mutableStateOf(false)
 
@@ -266,6 +269,17 @@ internal class StageStateHolder(
   var searchPersonJob by mutableStateOf<Job?>(null)
   val searchPersonEnrichedIds = mutableStateMapOf<String, Boolean>()
   var returnToCastOnSearchClose by mutableStateOf(false)
+  var returnToTextSearchOnPersonBack by mutableStateOf(false)
+  var savedSearchForCinemaReturn by mutableStateOf(false)
+  var skipNextTextSearchRefresh by mutableStateOf(false)
+  var lastTextSearchQuery: String = ""
+  var lastTextSearchScopeId: String? = null
+  var lastTextSearchLanguage: String = ""
+
+  var searchTmdbEntries by mutableStateOf<List<app.frame.launcher.domain.rules.SearchRules.TmdbSearchEntry>>(emptyList())
+  var searchTmdbNotInApps by mutableStateOf<Set<String>>(emptySet())
+  var searchTmdbLoading by mutableStateOf(false)
+  val searchTmdbEnrichedIds = mutableStateMapOf<String, Boolean>()
 
   var cinemaMode by mutableStateOf(false)
   /** §8.16 cinema layer composed invisibly under the playing trailer; loops stay off (see CinemaPrecomposeRules). */
@@ -479,7 +493,13 @@ internal class StageStateHolder(
       ?: context.packageManager.getLaunchIntentForPackage(app.packageName)
     if (intent != null) {
       val ok = runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
-      if (ok) return
+      if (ok) {
+        FrameAppGraph.getIfInitialized()?.telemetry?.logEvent(
+          "app_launched",
+          mapOf("platform_id" to app.id),
+        )
+        return
+      }
     }
     openStoreForPackage(app.packageName, app.name)
   }
@@ -543,7 +563,15 @@ internal class StageStateHolder(
           }
           val resolved = runCatching { parsed.resolveActivity(context.packageManager) }.getOrNull()
           if (resolved != null && resolved.packageName != ownPkg) {
-            if (runCatching { context.startActivity(parsed); true }.getOrDefault(false)) return
+            if (runCatching { context.startActivity(parsed); true }.getOrDefault(false)) {
+              targetApp?.id?.let { platformId ->
+                FrameAppGraph.getIfInitialized()?.telemetry?.logEvent(
+                  "app_launched",
+                  mapOf("platform_id" to platformId),
+                )
+              }
+              return
+            }
           }
         }
       }
@@ -634,6 +662,7 @@ internal class StageStateHolder(
       ContentMenuAction.CAST_CREW -> {
         castPanelItem = item
         castSelectedIndex = 0
+        FrameAppGraph.getIfInitialized()?.telemetry?.logEvent("cast_panel_opened")
       }
       ContentMenuAction.WATCHLIST_ADD, ContentMenuAction.WATCHLIST_REMOVE ->
         executeWatchlistAction(item, add = action == ContentMenuAction.WATCHLIST_ADD)
@@ -962,6 +991,12 @@ internal class StageStateHolder(
     castPanelItem = null
     savedCastItemForSearch = null
     returnToCastOnSearchClose = false
+    returnToTextSearchOnPersonBack = false
+    savedSearchForCinemaReturn = false
+    skipNextTextSearchRefresh = false
+    lastTextSearchQuery = ""
+    lastTextSearchScopeId = null
+    lastTextSearchLanguage = ""
     searchPersonJob?.cancel()
     searchPersonJob = null
     searchPersonId = null
@@ -973,14 +1008,85 @@ internal class StageStateHolder(
     searchPersonNextMoviePage = 2
     searchPersonLoadingMoreMovies = false
     searchPersonEnrichedIds.clear()
+    searchTmdbEntries = emptyList()
+    searchTmdbNotInApps = emptySet()
+    searchTmdbLoading = false
+    searchTmdbEnrichedIds.clear()
     searchScopeApp = scope
     searchQuery = ""
+    lastTextSearchQuery = ""
+    lastTextSearchScopeId = scope?.id
+    lastTextSearchLanguage = uiLanguage
     searchZone = SearchZone.KEYBOARD
-    searchKeyIndex = 1
+    searchKeyIndex = 0
     searchResultIndex = 0
     contextMenuApp = null
     dockMoving = false
     searchOpen = true
+  }
+
+  fun launchVoiceSearch() {
+    val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+    if (intent.resolveActivity(context.packageManager) == null) return
+    onRequestVoiceSearch(currentLocale) { spoken ->
+      val trimmed = spoken.trim()
+      if (trimmed.isNotEmpty()) {
+        searchQuery = trimmed
+        searchResultIndex = 0
+        searchZone = SearchZone.KEYBOARD
+        app.frame.launcher.FrameAppGraph.getIfInitialized()?.telemetry?.logEvent("voice_search_performed")
+      }
+    }
+  }
+
+  fun openPersonSearchFromSearch(
+    personId: Int,
+    personName: String,
+    preferDirectorFirst: Boolean,
+    visibleApps: List<AppEntry>,
+  ) {
+    exitCinemaMode(immediate = true)
+    contentMenuItem = null
+    castPanelItem = null
+    returnToCastOnSearchClose = false
+    returnToTextSearchOnPersonBack = true
+    searchPersonJob?.cancel()
+    searchPersonId = personId
+    searchPersonName = personName
+    searchPersonLoading = true
+    searchPersonResults = emptyList()
+    searchPersonNotInApps = emptySet()
+    searchPersonHasMoreMovies = false
+    searchPersonNextMoviePage = 2
+    searchPersonLoadingMoreMovies = false
+    searchPersonEnrichedIds.clear()
+    searchZone = SearchZone.RESULTS
+    searchResultIndex = 0
+    contextMenuApp = null
+    dockMoving = false
+    searchOpen = true
+    startPersonSearchStream(
+      requestedId = personId,
+      preferDirectorFirst = preferDirectorFirst,
+      dockOrder = visibleApps.map { it.id },
+    )
+  }
+
+  fun exitPersonSearchToTextSearch() {
+    searchPersonJob?.cancel()
+    searchPersonJob = null
+    searchPersonId = null
+    searchPersonName = null
+    searchPersonLoading = false
+    searchPersonResults = emptyList()
+    searchPersonNotInApps = emptySet()
+    searchPersonHasMoreMovies = false
+    searchPersonNextMoviePage = 2
+    searchPersonLoadingMoreMovies = false
+    searchPersonEnrichedIds.clear()
+    returnToTextSearchOnPersonBack = false
+    searchZone = SearchZone.RESULTS
+    searchResultIndex = 0
   }
 
   fun openPersonSearch(
@@ -994,6 +1100,11 @@ internal class StageStateHolder(
     savedCastItemForSearch = fromItem
     savedCastIndexForSearch = fromCastIndex
     returnToCastOnSearchClose = true
+    savedSearchForCinemaReturn = false
+    skipNextTextSearchRefresh = false
+    lastTextSearchQuery = ""
+    lastTextSearchScopeId = null
+    lastTextSearchLanguage = ""
     castPanelItem = null
     searchScopeApp = null
     searchQuery = ""
@@ -1017,8 +1128,19 @@ internal class StageStateHolder(
     val creatorRole = resources.getString(R.string.cast_role_creator)
     val preferDirectorFirst = person.roleLabel.equals(directorRole, ignoreCase = true) ||
       person.roleLabel.equals(creatorRole, ignoreCase = true)
-    val requestedId = person.id
-    val dockOrder = visibleApps.map { it.id }
+    returnToTextSearchOnPersonBack = false
+    startPersonSearchStream(
+      requestedId = person.id,
+      preferDirectorFirst = preferDirectorFirst,
+      dockOrder = visibleApps.map { it.id },
+    )
+  }
+
+  private fun startPersonSearchStream(
+    requestedId: Int,
+    preferDirectorFirst: Boolean,
+    dockOrder: List<String>,
+  ) {
     val startMs = SystemClock.elapsedRealtime()
     var firstResultMs: Long? = null
 
@@ -1085,13 +1207,29 @@ internal class StageStateHolder(
     searchPersonNextMoviePage = 2
     searchPersonLoadingMoreMovies = false
     searchPersonEnrichedIds.clear()
+    searchTmdbEntries = emptyList()
+    searchTmdbNotInApps = emptySet()
+    searchTmdbLoading = false
+    searchTmdbEnrichedIds.clear()
     returnToCastOnSearchClose = false
+    returnToTextSearchOnPersonBack = false
+    savedSearchForCinemaReturn = false
+    skipNextTextSearchRefresh = false
+    lastTextSearchQuery = ""
+    lastTextSearchScopeId = null
+    lastTextSearchLanguage = ""
     savedCastItemForSearch = null
     searchResultHoldActive = false
     if (restoreCast && savedItem != null) {
       castPanelItem = savedItem
       castSelectedIndex = savedIdx
     }
+  }
+
+  fun restoreSearchFromCinema() {
+    savedSearchForCinemaReturn = false
+    skipNextTextSearchRefresh = searchPersonId == null && searchQuery.isNotBlank() && searchTmdbEntries.isNotEmpty()
+    searchOpen = true
   }
 
   fun openAppsModal(fromDock: Boolean = false) {
@@ -1793,6 +1931,7 @@ internal class StageDerivedState(
   val notInAppsById: Map<String, MediaItem>,
   val searchResults: List<MediaItem>,
   val searchAvailCount: Int,
+  val searchDividerIndex: Int,
   val focusedSearchItem: MediaItem?,
   val lockedButtonWidthDp: Dp,
   val backdropItem: MediaItem?,
@@ -1830,6 +1969,7 @@ internal fun rememberStageStateHolder(
   liveCatalogRepository: LiveCatalogRepository,
   traktClient: TraktClient,
   hasTvListingsPermission: () -> Boolean = { false },
+  onRequestVoiceSearch: (Locale, (String) -> Unit) -> Unit = { _, _ -> },
   windowFocusToken: Int,
   fallbackMenuKeyToken: Int,
   activityInteractionSeq: Int,
@@ -1888,6 +2028,7 @@ internal fun rememberStageStateHolder(
       liveCatalogRepository = liveCatalogRepository,
       traktClient = traktClient,
       hasTvListingsPermission = hasTvListingsPermission,
+      onRequestVoiceSearch = onRequestVoiceSearch,
       onboardingHostState = onboardingHostState,
       rootFocusRequester = rootFocusRequester,
       drawerArtManager = resolvedDrawerArtManager,
@@ -1944,6 +2085,7 @@ private class StageSearchDerivedPart(
   val notInAppsById: Map<String, MediaItem>,
   val searchResults: List<MediaItem>,
   val searchAvailCount: Int,
+  val searchDividerIndex: Int,
   val focusedSearchItem: MediaItem?,
   val lockedButtonWidthDp: Dp,
 )
@@ -2093,22 +2235,20 @@ private fun rememberSearchDerivedPart(
   state: StageStateHolder,
   cat: StageCatalogDerivedPart,
 ): StageSearchDerivedPart {
-  val searchKeySpaceLabel = stringResource(R.string.search_key_space)
   val searchKeyboardAlphabet = stringResource(R.string.search_keyboard_alphabet)
-  val searchKeyboardTokens = remember(searchKeySpaceLabel, searchKeyboardAlphabet, state.currentLocale) {
-    buildSearchKeyboardTokens(searchKeySpaceLabel, searchKeyboardAlphabet, state.currentLocale)
+  val speechRecognizerAvailable = remember(state.context) {
+    android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+      .resolveActivity(state.context.packageManager) != null
   }
-  val searchKeyboardFocusable = remember(searchKeyboardTokens) {
-    searchKeyboardTokens.filterNot { it.isSeparator }
+  val searchKeyboardTokens = remember(searchKeyboardAlphabet, state.currentLocale, speechRecognizerAvailable) {
+    app.frame.launcher.domain.rules.SearchKeyboardRules.buildGridTokens(
+      alphabet = searchKeyboardAlphabet,
+      locale = state.currentLocale,
+      micAvailable = speechRecognizerAvailable,
+    )
   }
+  val searchKeyboardFocusable = searchKeyboardTokens
 
-  val notInAppsById = remember(state.searchOpen, state.searchPersonId, state.searchPersonResults, state.searchPersonNotInApps) {
-    if (state.searchOpen && state.searchPersonId != null) {
-      state.searchPersonResults.filter { it.id in state.searchPersonNotInApps }.associateBy { it.id }
-    } else {
-      emptyMap()
-    }
-  }
   val searchResultsState = remember(
     state.searchOpen,
     state.searchPersonId,
@@ -2118,6 +2258,8 @@ private fun rememberSearchDerivedPart(
     state.searchQuery,
     cat.visibleApps,
     cat.itemsById,
+    state.searchTmdbEntries,
+    state.searchTmdbNotInApps,
     state.currentLocale,
   ) {
     computeSearchResults(
@@ -2129,11 +2271,21 @@ private fun rememberSearchDerivedPart(
       searchQuery = state.searchQuery,
       visibleApps = cat.visibleApps,
       itemsById = cat.itemsById,
+      tmdbEntries = state.searchTmdbEntries,
+      tmdbNotInApps = state.searchTmdbNotInApps,
       currentLocale = state.currentLocale,
     )
   }
-  val searchResults = searchResultsState.first
-  val searchAvailCount = searchResultsState.second
+  val searchResults = searchResultsState.items
+  val searchAvailCount = searchResultsState.inAppsCount
+  val searchDividerIndex = searchResultsState.dividerIndex
+  val notInAppsById = remember(state.searchOpen, searchResults, searchResultsState.notInAppsIds) {
+    if (state.searchOpen && searchResultsState.notInAppsIds.isNotEmpty()) {
+      searchResults.filter { it.id in searchResultsState.notInAppsIds }.associateBy { it.id }
+    } else {
+      emptyMap()
+    }
+  }
   val focusedSearchItem = if (state.searchOpen && state.searchZone == SearchZone.RESULTS) {
     searchResults.getOrNull(state.searchResultIndex.coerceIn(0, (searchResults.size - 1).coerceAtLeast(0)))
   } else {
@@ -2174,6 +2326,7 @@ private fun rememberSearchDerivedPart(
     notInAppsById = notInAppsById,
     searchResults = searchResults,
     searchAvailCount = searchAvailCount,
+    searchDividerIndex = searchDividerIndex,
     focusedSearchItem = focusedSearchItem,
     lockedButtonWidthDp = lockedButtonWidthState.value,
   )
@@ -2509,6 +2662,7 @@ private fun rememberSceneDerivedState(
     notInAppsById = search.notInAppsById,
     searchResults = search.searchResults,
     searchAvailCount = search.searchAvailCount,
+    searchDividerIndex = search.searchDividerIndex,
     focusedSearchItem = search.focusedSearchItem,
     lockedButtonWidthDp = search.lockedButtonWidthDp,
     backdropItem = backdropItem,

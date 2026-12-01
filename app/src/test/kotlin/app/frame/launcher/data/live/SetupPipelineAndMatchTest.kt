@@ -501,20 +501,60 @@ class SetupPipelineAndMatchTest {
         requests.any { (path, region, provs) -> path.startsWith("/3/discover/") && region == "US" && provs == "350" },
       )
 
-      // Detail provider-row mapping for TR must NOT map id 2 to appletv
-      val trOnlyProviders = TmdbWatchProvidersSection(
+      // §11.2: TR Severance-style watch/providers payload (flatrate id 2 "Apple TV Store") -> appletv matched
+      val trSeveranceProviders = TmdbWatchProvidersSection(
         results = mapOf(
           "TR" to TmdbCountryWatchProviders(flatrate = listOf(TmdbProviderRef(2, "Apple TV Store"))),
         ),
       )
       val mapped = builder.resolveProvidersForWatchSection(
-        watchProviders = trOnlyProviders,
+        watchProviders = trSeveranceProviders,
         region = "TR",
         dockOrder = listOf("netflix", "appletv"),
-        installedIds = emptySet(),
+        installedIds = setOf("appletv"),
         regionPriorities = trPriorities,
       )
-      assertFalse("TR providers row must not map id 2 to appletv", "appletv" in mapped)
+      assertTrue("TR flatrate id 2 must map to appletv: $mapped", "appletv" in mapped)
+
+      val trendingMapped = builder.resolveRegionDockProvidersForTrending(
+        detail = TmdbDetailResponse(id = 95396, watchProviders = trSeveranceProviders),
+        region = "TR",
+        dockOrder = listOf("netflix", "appletv"),
+        installedIds = setOf("appletv"),
+        regionPriorities = trPriorities,
+      )
+      assertTrue("Trending provider mapping must also match TR flatrate id 2: $trendingMapped", "appletv" in trendingMapped)
+
+      // §11.2: buy-only id 2 (deserialized from TMDB JSON) -> NOT matched
+      val buyOnlyJson = """{"results":{"TR":{"link":"https://tmdb.org","buy":[{"provider_id":2,"provider_name":"Apple TV"}]}}}"""
+      val buyOnlyProviders = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        .decodeFromString<TmdbWatchProvidersSection>(buyOnlyJson)
+      val buyMapped = builder.resolveProvidersForWatchSection(
+        watchProviders = buyOnlyProviders,
+        region = "TR",
+        dockOrder = listOf("netflix", "appletv"),
+        installedIds = setOf("appletv"),
+        regionPriorities = trPriorities,
+      )
+      assertFalse("buy-only id 2 must not map to appletv: $buyMapped", "appletv" in buyMapped)
+
+      // §11.2: free/ads id 2 -> NOT matched (listingFallbackIds is flatrate-only)
+      val freeAdsProviders = TmdbWatchProvidersSection(
+        results = mapOf(
+          "TR" to TmdbCountryWatchProviders(
+            free = listOf(TmdbProviderRef(2, "Apple TV Store")),
+            ads = listOf(TmdbProviderRef(2, "Apple TV Store")),
+          ),
+        ),
+      )
+      val freeAdsMapped = builder.resolveProvidersForWatchSection(
+        watchProviders = freeAdsProviders,
+        region = "TR",
+        dockOrder = listOf("netflix", "appletv"),
+        installedIds = setOf("appletv"),
+        regionPriorities = trPriorities,
+      )
+      assertFalse("free/ads id 2 must not map to appletv: $freeAdsMapped", "appletv" in freeAdsMapped)
 
       // US (has 350, and even if 2 has lower numeric priority) -> listed at 350's priority
       Locale.setDefault(Locale.forLanguageTag("en-US"))

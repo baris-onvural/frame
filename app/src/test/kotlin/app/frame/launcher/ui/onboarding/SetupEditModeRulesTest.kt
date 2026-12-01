@@ -44,6 +44,7 @@ class SetupEditModeRulesTest {
     assertEquals(
       listOf(
         SetupStepId.WELCOME,
+        SetupStepId.DATA,
         SetupStepId.PLATFORMS,
         SetupStepId.LANGUAGES,
         SetupStepId.ACCOUNT,
@@ -58,7 +59,7 @@ class SetupEditModeRulesTest {
       hasPreGrantedPermission = true,
     )
     assertEquals(
-      listOf(SetupStepId.WELCOME, SetupStepId.PLATFORMS, SetupStepId.LANGUAGES),
+      listOf(SetupStepId.WELCOME, SetupStepId.DATA, SetupStepId.PLATFORMS, SetupStepId.LANGUAGES),
       setupWithoutTraktOrPerm.shownSteps,
     )
   }

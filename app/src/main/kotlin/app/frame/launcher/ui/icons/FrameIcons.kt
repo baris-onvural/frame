@@ -368,4 +368,82 @@ object FrameIcons {
       }
     }.build()
   }
+
+  val Mic: ImageVector by lazy {
+    ImageVector.Builder(
+      name = "Mic",
+      defaultWidth = 24.dp,
+      defaultHeight = 24.dp,
+      viewportWidth = 24f,
+      viewportHeight = 24f,
+    ).apply {
+      path(
+        stroke = Black,
+        strokeLineWidth = 1.8f,
+        strokeLineCap = StrokeCap.Square,
+        strokeLineJoin = StrokeJoin.Miter,
+      ) {
+        // Capsule mic head
+        moveTo(9f, 5f)
+        arcTo(3f, 3f, 0f, isMoreThanHalf = false, isPositiveArc = true, 15f, 5f)
+        verticalLineToRelative(6f)
+        arcTo(3f, 3f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9f, 11f)
+        close()
+        // U-shaped cradle
+        moveTo(6f, 11f)
+        arcTo(6f, 6f, 0f, isMoreThanHalf = false, isPositiveArc = false, 18f, 11f)
+        // Stem and base
+        moveTo(12f, 17f); verticalLineToRelative(3.5f)
+        moveTo(8.5f, 20.5f); horizontalLineToRelative(7f)
+      }
+    }.build()
+  }
+
+  val Backspace: ImageVector by lazy {
+    ImageVector.Builder(
+      name = "Backspace",
+      defaultWidth = 24.dp,
+      defaultHeight = 24.dp,
+      viewportWidth = 24f,
+      viewportHeight = 24f,
+    ).apply {
+      path(
+        stroke = Black,
+        strokeLineWidth = 1.8f,
+        strokeLineCap = StrokeCap.Square,
+        strokeLineJoin = StrokeJoin.Miter,
+      ) {
+        moveTo(9f, 6f)
+        horizontalLineToRelative(11f)
+        verticalLineToRelative(12f)
+        horizontalLineToRelative(-11f)
+        lineTo(3.5f, 12f)
+        close()
+        moveTo(12.5f, 9.5f); lineTo(16.5f, 14.5f)
+        moveTo(16.5f, 9.5f); lineTo(12.5f, 14.5f)
+      }
+    }.build()
+  }
+
+  val Spacebar: ImageVector by lazy {
+    ImageVector.Builder(
+      name = "Spacebar",
+      defaultWidth = 24.dp,
+      defaultHeight = 24.dp,
+      viewportWidth = 24f,
+      viewportHeight = 24f,
+    ).apply {
+      path(
+        stroke = Black,
+        strokeLineWidth = 1.8f,
+        strokeLineCap = StrokeCap.Square,
+        strokeLineJoin = StrokeJoin.Miter,
+      ) {
+        moveTo(4f, 12f)
+        verticalLineToRelative(4.5f)
+        horizontalLineToRelative(16f)
+        verticalLineToRelative(-4.5f)
+      }
+    }.build()
+  }
 }

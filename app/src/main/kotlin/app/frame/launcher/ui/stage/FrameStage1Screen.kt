@@ -51,6 +51,7 @@ fun FrameStage1Screen(
   windowFocusToken: Int = 0,
   fallbackMenuKeyToken: Int = 0,
   activityInteractionSeq: Int = 0,
+  onRequestVoiceSearch: (java.util.Locale, (String) -> Unit) -> Unit = { _, _ -> },
   onboardingHostState: OnboardingHostState = remember { OnboardingHostState() },
 ) {
   val state = rememberStageStateHolder(
@@ -66,6 +67,7 @@ fun FrameStage1Screen(
     liveCatalogRepository = liveCatalogRepository,
     traktClient = traktClient,
     hasTvListingsPermission = hasTvListingsPermission,
+    onRequestVoiceSearch = onRequestVoiceSearch,
     windowFocusToken = windowFocusToken,
     fallbackMenuKeyToken = fallbackMenuKeyToken,
     activityInteractionSeq = activityInteractionSeq,

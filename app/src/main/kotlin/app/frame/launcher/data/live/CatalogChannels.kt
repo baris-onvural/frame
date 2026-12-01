@@ -227,7 +227,10 @@ internal fun resolveChannelItemCategory(
       val regionMap = detail?.watchProviders?.results.orEmpty()
       val countryBlock = regionMap[region] ?: entry.fallbackRegion?.let { regionMap[it] }
       val providerIds = entry.tmdbProviderIds.toSet()
-      val inFlatrate = countryBlock?.flatrate.orEmpty().any { it.providerId in providerIds }
+      val fallbackIds = entry.listingFallbackIds.toSet()
+      val inFlatrate = countryBlock?.flatrate.orEmpty().any {
+        it.providerId in providerIds || it.providerId in fallbackIds
+      }
       val inFreeOrAds = countryBlock?.free.orEmpty().any { it.providerId in providerIds } ||
         countryBlock?.ads.orEmpty().any { it.providerId in providerIds }
       if (!inFlatrate && inFreeOrAds) LiveDataRules.REASON_FREE else LiveDataRules.REASON_POPULAR

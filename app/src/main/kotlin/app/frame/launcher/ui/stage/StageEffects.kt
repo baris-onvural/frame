@@ -233,12 +233,33 @@ private fun StageLogoAndPrewarmEffects(
     // §9.1: dock and first-row logos are read before the first frame is settled - bounded, never blocks launch.
     withTimeoutOrNull(LogoSlotRules.PRIORITY_WAIT_MS) { snapshotFlow { state.priorityLogosReady }.first { it } }
     state.firstFrameDrawn = true
+    app.frame.launcher.FrameAppGraph.getIfInitialized()?.telemetry?.stopNamedTrace("home_press_to_home_frame")
     if (BuildConfig.DEBUG) {
       Log.i(
         "FramePerf",
         "firstHomeFrameDrawn sinceProcStartMs=${SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()} " +
           "path=${state.backdropDip.shownPath}",
       )
+    }
+  }
+
+  val activeScreenName = when {
+    state.cinemaMode -> "cinema"
+    state.searchOpen -> "search"
+    state.appsModalOpen -> "drawer"
+    state.systemBandOpen -> "settings"
+    state.channelApp != null -> "channel"
+    state.dockOpen -> "dock"
+    else -> "home"
+  }
+  LaunchedEffect(activeScreenName, state.firstFrameDrawn) {
+    if (state.firstFrameDrawn) {
+      app.frame.launcher.FrameAppGraph.getIfInitialized()?.telemetry?.logScreenView(activeScreenName)
+    }
+  }
+  LaunchedEffect(state.searchOpen) {
+    if (state.searchOpen) {
+      app.frame.launcher.FrameAppGraph.getIfInitialized()?.telemetry?.logEvent("search_performed")
     }
   }
 
@@ -334,6 +355,188 @@ private fun StageSearchAndBackdropEffects(
   state: StageStateHolder,
   derived: StageDerivedState,
 ) {
+  val latestSearchResults by rememberUpdatedState(derived.searchResults)
+  val latestSearchIndex by rememberUpdatedState(state.searchResultIndex)
+  val latestSearchDockOrder by rememberUpdatedState(derived.visibleApps.map { it.id })
+  val latestCatalogIds by rememberUpdatedState(derived.allCatalogItems.mapTo(mutableSetOf()) { it.id })
+
+  // §8.10 Text search: debounced TMDB search/multi + session memory cache (cancelled on query change).
+  LaunchedEffect(
+    state.searchOpen,
+    state.searchPersonId,
+    state.searchQuery,
+    state.searchScopeApp?.id,
+    state.uiLanguage,
+  ) {
+    if (!state.searchOpen || state.searchPersonId != null) return@LaunchedEffect
+    if (state.skipNextTextSearchRefresh) {
+      state.skipNextTextSearchRefresh = false
+      state.lastTextSearchQuery = state.searchQuery
+      state.lastTextSearchScopeId = state.searchScopeApp?.id
+      state.lastTextSearchLanguage = state.uiLanguage
+      return@LaunchedEffect
+    }
+    val locale = state.currentLocale
+    val scopeId = state.searchScopeApp?.id
+    val scopeOrLangChanged = state.lastTextSearchScopeId != scopeId || state.lastTextSearchLanguage != state.uiLanguage
+    val prevQuery = if (scopeOrLangChanged) "" else state.lastTextSearchQuery
+    state.lastTextSearchQuery = state.searchQuery
+    state.lastTextSearchScopeId = scopeId
+    state.lastTextSearchLanguage = state.uiLanguage
+
+    val query = state.searchQuery.trim()
+    val cached = state.liveCatalogRepository.peekTextSearchCache(query)
+    val action = app.frame.launcher.domain.rules.SearchRules.decideTextSearchAction(
+      previousQuery = prevQuery,
+      newQuery = query,
+      locale = locale,
+      hasCachedResult = cached != null,
+    )
+    val entries = when (action) {
+      app.frame.launcher.domain.rules.SearchRules.TextSearchAction.TOO_SHORT -> {
+        state.searchTmdbEntries = emptyList()
+        state.searchTmdbNotInApps = emptySet()
+        state.searchTmdbLoading = false
+        return@LaunchedEffect
+      }
+      app.frame.launcher.domain.rules.SearchRules.TextSearchAction.UNCHANGED -> {
+        state.searchTmdbLoading = false
+        return@LaunchedEffect
+      }
+      app.frame.launcher.domain.rules.SearchRules.TextSearchAction.USE_CACHE -> {
+        state.searchTmdbLoading = false
+        val qLen = app.frame.launcher.domain.rules.SearchRules.foldSearchText(query, locale).length
+        runCatching {
+          Log.i(LiveDataRules.LOG_TAG_SEARCH, "search_multi reason=cache_hit queryLen=$qLen count=${cached!!.size}")
+        }
+        cached
+      }
+      app.frame.launcher.domain.rules.SearchRules.TextSearchAction.FILTER_LOCAL_DELETE -> {
+        state.searchTmdbLoading = false
+        app.frame.launcher.domain.rules.SearchRules.filterTmdbEntriesForQuery(
+          entries = state.searchTmdbEntries,
+          query = query,
+          locale = locale,
+        )
+      }
+      app.frame.launcher.domain.rules.SearchRules.TextSearchAction.FETCH_AFTER_PAUSE -> {
+        state.searchTmdbLoading = true
+        delay(app.frame.launcher.domain.rules.SearchRules.SEARCH_TYPING_PAUSE_MS)
+        state.liveCatalogRepository.searchTmdbMulti(query, reason = "typed_pause")
+      }
+    }
+    if (!state.searchOpen || state.searchPersonId != null || state.searchQuery.trim() != query) {
+      return@LaunchedEffect
+    }
+    state.searchTmdbLoading = false
+    if (entries == null) {
+      state.searchTmdbEntries = emptyList()
+      state.searchTmdbNotInApps = emptySet()
+      return@LaunchedEffect
+    }
+
+    val scopeApp = state.searchScopeApp
+    if (scopeApp != null) {
+      val dockOrder = latestSearchDockOrder
+      val titlesToEnrich = entries.map { it.item }.filter { it.mediaType == "movie" || it.mediaType == "tv" }
+      val enrichedById = if (titlesToEnrich.isNotEmpty()) {
+        runCatching {
+          state.liveCatalogRepository.enrichSearchItems(titlesToEnrich, dockOrder).first.associateBy { it.id }
+        }.getOrDefault(emptyMap())
+      } else {
+        emptyMap()
+      }
+      if (!state.searchOpen || state.searchPersonId != null || state.searchQuery.trim() != query) {
+        return@LaunchedEffect
+      }
+      state.searchTmdbEntries = entries.mapNotNull { entry ->
+        val enriched = enrichedById[entry.item.id] ?: return@mapNotNull null
+        entry.copy(item = enriched)
+      }
+      state.searchTmdbNotInApps = emptySet()
+    } else {
+      val hydratedEntries = mutableListOf<app.frame.launcher.domain.rules.SearchRules.TmdbSearchEntry>()
+      val notInApps = mutableSetOf<String>()
+      for (entry in entries) {
+        val cachedEnriched = state.liveCatalogRepository.peekEnrichedSearchItem(entry.item)
+        if (cachedEnriched != null) {
+          val (hydratedItem, isNotInApps) = cachedEnriched
+          state.searchTmdbEnrichedIds[hydratedItem.id] = true
+          hydratedEntries += entry.copy(item = hydratedItem)
+          if (isNotInApps && hydratedItem.mediaType != "person") {
+            notInApps += hydratedItem.id
+          }
+        } else {
+          hydratedEntries += entry
+          if (entry.item.mediaType != "person") {
+            notInApps += entry.item.id
+          }
+        }
+      }
+      state.searchTmdbEntries = hydratedEntries
+      state.searchTmdbNotInApps = notInApps
+    }
+  }
+
+  // §8.10 Lazy watch/providers + logo enrichment for visible TMDB search cards and next neighbours.
+  LaunchedEffect(state.searchOpen, state.searchPersonId, state.searchScopeApp?.id) {
+    if (!state.searchOpen || state.searchPersonId != null || state.searchScopeApp != null) return@LaunchedEffect
+    val inFlightIds = mutableSetOf<String>()
+    val enrichSemaphore = Semaphore(LiveDataRules.TMDB_CONCURRENCY_LIMIT)
+    snapshotFlow {
+      val results = latestSearchResults
+      if (results.isEmpty()) {
+        emptyList()
+      } else {
+        val idx = latestSearchIndex.coerceIn(0, results.lastIndex)
+        val end = (idx + 1 + LiveDataRules.PERSON_DETAIL_PREFETCH_AHEAD).coerceAtMost(results.size)
+        results.subList(idx, end).toList()
+      }
+    }.collect { window ->
+      val dockOrder = latestSearchDockOrder
+      val localIds = latestCatalogIds
+      val tmdbIdsSet = state.searchTmdbEntries.mapTo(mutableSetOf()) { it.item.id }
+      window.forEach { item ->
+        if (item.mediaType == "person") return@forEach
+        if (item.id !in tmdbIdsSet || item.id in localIds) return@forEach
+        if (state.searchTmdbEnrichedIds.containsKey(item.id) || !inFlightIds.add(item.id)) {
+          return@forEach
+        }
+        launch {
+          try {
+            val (enriched, enrichedNotInApps) = enrichSemaphore.withPermit {
+              runCatching {
+                state.liveCatalogRepository.enrichSearchItems(listOf(item), dockOrder)
+              }.getOrNull()
+            } ?: return@launch
+            if (!state.searchOpen || state.searchPersonId != null) return@launch
+            val updated = enriched.firstOrNull() ?: return@launch
+            val prevFocusedId = if (state.searchZone == SearchZone.RESULTS) {
+              latestSearchResults.getOrNull(state.searchResultIndex)?.id
+            } else {
+              null
+            }
+            state.searchTmdbEnrichedIds[item.id] = true
+            state.searchTmdbEntries = state.searchTmdbEntries.map { entry ->
+              if (entry.item.id == updated.id) entry.copy(item = updated) else entry
+            }
+            state.searchTmdbNotInApps = (state.searchTmdbNotInApps - updated.id) + enrichedNotInApps
+            if (prevFocusedId != null && state.searchZone == SearchZone.RESULTS) {
+              val newIdx = latestSearchResults.indexOfFirst { it.id == prevFocusedId }
+              if (newIdx >= 0) state.searchResultIndex = newIdx
+            }
+            val logoPath = updated.logoPath
+            if (!logoPath.isNullOrBlank()) {
+              launch { state.clearLogoManager.prefetch(logoPath) }
+            }
+          } finally {
+            inFlightIds.remove(item.id)
+          }
+        }
+      }
+    }
+  }
+
   val latestPersonResults by rememberUpdatedState(derived.searchResults)
   val latestPersonIndex by rememberUpdatedState(state.searchResultIndex)
   val latestPersonDockOrder by rememberUpdatedState(derived.visibleApps.map { it.id })
@@ -370,9 +573,7 @@ private fun StageSearchAndBackdropEffects(
             state.searchPersonResults = state.searchPersonResults.map { cur ->
               if (cur.id == updated.id) updated else cur
             }
-            if (enrichedNotInApps.isNotEmpty()) {
-              state.searchPersonNotInApps = state.searchPersonNotInApps + enrichedNotInApps
-            }
+            state.searchPersonNotInApps = (state.searchPersonNotInApps - updated.id) + enrichedNotInApps
             val logoPath = updated.logoPath
             if (!logoPath.isNullOrBlank()) {
               launch { state.clearLogoManager.prefetch(logoPath) }
@@ -1424,24 +1625,13 @@ private fun triggerCinemaFromIdle(
     state.contentMenuItem = null
     state.castPanelItem = null
     state.savedCastItemForSearch = null
-    if (state.searchOpen) {
-      state.searchQuery = ""
-      state.searchZone = SearchZone.KEYBOARD
-      state.searchResultIndex = 0
+    if (app.frame.launcher.domain.rules.CinemaReturnRules.shouldPreserveSearchOnCinemaStart(
+        closePanels = true,
+        searchOpen = state.searchOpen,
+      )
+    ) {
+      state.savedSearchForCinemaReturn = true
       state.searchOpen = false
-      state.searchScopeApp = null
-      state.searchPersonJob?.cancel()
-      state.searchPersonJob = null
-      state.searchPersonId = null
-      state.searchPersonName = null
-      state.searchPersonLoading = false
-      state.searchPersonResults = emptyList()
-      state.searchPersonNotInApps = emptySet()
-      state.searchPersonHasMoreMovies = false
-      state.searchPersonNextMoviePage = 2
-      state.searchPersonLoadingMoreMovies = false
-      state.searchPersonEnrichedIds.clear()
-      state.returnToCastOnSearchClose = false
       state.searchResultHoldActive = false
     }
     state.appsModalOpen = false

@@ -91,6 +91,9 @@ import app.frame.launcher.domain.rules.LiveDataRules
 import app.frame.launcher.domain.rules.LocalUiLanguage
 import app.frame.launcher.domain.rules.LogoProfile
 import app.frame.launcher.domain.rules.MetaLineFitter
+import app.frame.launcher.domain.rules.SearchKeyKind
+import app.frame.launcher.domain.rules.SearchKeyToken
+import app.frame.launcher.domain.rules.SearchKeyboardRules
 import app.frame.launcher.domain.rules.UpdateCheckRules
 import app.frame.launcher.domain.rules.formatUppercaseWithProperName
 import app.frame.launcher.domain.rules.titleFitPx
@@ -131,6 +134,7 @@ import app.frame.launcher.ui.trailer.TrailerPlayer
 import app.frame.launcher.ui.trailer.TrailerPlayerController
 import java.util.Locale
 import kotlin.math.ceil
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -193,6 +197,7 @@ internal fun BoxScope.StageSecondaryOverlays(
     keyIndex = state.searchKeyIndex,
     results = derived.searchResults,
     availCount = derived.searchAvailCount,
+    dividerIndex = derived.searchDividerIndex,
     notInAppsById = derived.notInAppsById,
     resultIndex = state.searchResultIndex,
     resultHoldActive = state.searchResultHoldActive || state.searchTrailerPlaying,
@@ -1053,6 +1058,7 @@ private fun SearchScreenOverlay(
   keyIndex: Int,
   results: List<MediaItem>,
   availCount: Int,
+  dividerIndex: Int,
   notInAppsById: Map<String, MediaItem>,
   resultIndex: Int,
   resultHoldActive: Boolean,
@@ -1090,6 +1096,7 @@ private fun SearchScreenOverlay(
       keyIndex = keyIndex,
       results = results,
       availCount = availCount,
+      dividerIndex = dividerIndex,
       notInAppsById = notInAppsById,
       resultIndex = resultIndex,
       resultHoldActive = resultHoldActive,
@@ -1098,6 +1105,7 @@ private fun SearchScreenOverlay(
       backdropManager = backdropManager,
       visibleApps = visibleApps,
       appsById = appsById,
+      providerMapRepository = providerMapRepository,
       logoProfiles = logoProfiles,
       lockedButtonWidthDp = lockedButtonWidthDp,
       keyboardRowBumpY = keyboardRowBumpY,
@@ -1123,6 +1131,7 @@ private fun SearchScreenContent(
   keyIndex: Int,
   results: List<MediaItem>,
   availCount: Int,
+  dividerIndex: Int,
   notInAppsById: Map<String, MediaItem>,
   resultIndex: Int,
   resultHoldActive: Boolean,
@@ -1131,6 +1140,7 @@ private fun SearchScreenContent(
   backdropManager: BackdropManager,
   visibleApps: List<AppEntry>,
   appsById: Map<String, AppEntry>,
+  providerMapRepository: ProviderMapRepository,
   logoProfiles: Map<String, LogoProfile>,
   lockedButtonWidthDp: Dp,
   keyboardRowBumpY: Float,
@@ -1158,6 +1168,7 @@ private fun SearchScreenContent(
 
   val cardBackdrops = remember { mutableStateMapOf<String, ImageBitmap>() }
   val cardLogos = remember { mutableStateMapOf<String, ClearLogoPair>() }
+  val cardPortraits = remember { mutableStateMapOf<String, app.frame.launcher.ui.components.PortraitPair>() }
   SearchTileLoaderEffect(
     open = open,
     results = results,
@@ -1166,6 +1177,7 @@ private fun SearchScreenContent(
     clearLogoManager = clearLogoManager,
     cardBackdrops = cardBackdrops,
     cardLogos = cardLogos,
+    cardPortraits = cardPortraits,
   )
 
   Box(modifier = Modifier.fillMaxSize()) {
@@ -1201,20 +1213,39 @@ private fun SearchScreenContent(
     }
 
     if (inResults && focusedResult != null) {
-      val inYourApps = focusedResult.id !in notInAppsById
+      val isPerson = focusedResult.mediaType == "person"
+      val inYourApps = !isPerson && focusedResult.id !in notInAppsById
       val primaryApp = if (inYourApps) resolvePrimaryApp(focusedResult, visibleApps, appsById) else null
-      val provs = if (inYourApps && primaryApp != null) {
-        resolveVisibleProviders(
+      val provs = when {
+        inYourApps && primaryApp != null -> resolveVisibleProviders(
           item = focusedResult,
           primaryApp = primaryApp,
           candidateApps = visibleApps,
           appsById = appsById,
         )
-      } else {
-        emptyList()
+        !inYourApps && !isPerson && !focusedResult.trailerKey.isNullOrBlank() -> {
+          val ytApp = appsById[LiveDataRules.YOUTUBE_APP_ID]
+            ?: providerMapRepository.entries.firstOrNull { it.id == LiveDataRules.YOUTUBE_APP_ID }?.let { entry ->
+              AppEntry(
+                id = entry.id,
+                name = entry.name,
+                role = "video",
+                packageName = entry.packageNameForRegion(java.util.Locale.getDefault().country),
+                logoPath = entry.logoPath,
+                installed = false,
+              )
+            }
+          listOfNotNull(ytApp)
+        }
+        else -> emptyList()
       }
       val eyebrow = uppercaseUiText(
         when {
+          isPerson -> if (focusedResult.line.equals("Directing", ignoreCase = true)) {
+            stringResource(R.string.cast_role_director)
+          } else {
+            stringResource(R.string.search_person_role_actor)
+          }
           !inYourApps -> stringResource(R.string.eyebrow_not_in_your_apps)
           focusedResult.progress != null -> stringResource(R.string.eyebrow_continue)
           else -> stringResource(R.string.eyebrow_in_your_apps)
@@ -1233,7 +1264,7 @@ private fun SearchScreenContent(
         densityScale = densityScale,
         modifier = Modifier
           .align(Alignment.BottomStart)
-          .padding(start = pxToDp(120f), bottom = pxToDp(375f))
+          .padding(start = pxToDp(120f), bottom = pxToDp(360f))
           .width(pxToDp(860f)),
       )
     }
@@ -1242,13 +1273,16 @@ private fun SearchScreenContent(
       SearchResultsRail(
         results = results,
         availCount = availCount,
+        dividerIndex = dividerIndex,
         notInAppsById = notInAppsById,
         inResults = inResults,
+        keyboardVisible = personName == null && !inResults,
         zone = zone,
         resultIndex = resultIndex,
         listState = listState,
         cardBackdrops = cardBackdrops,
         cardLogos = cardLogos,
+        cardPortraits = cardPortraits,
         backdropManager = backdropManager,
         clearLogoManager = clearLogoManager,
         railBumpY = railBumpY,
@@ -1279,19 +1313,25 @@ private fun SearchTileLoaderEffect(
   clearLogoManager: ClearLogoManager,
   cardBackdrops: MutableMap<String, ImageBitmap>,
   cardLogos: MutableMap<String, ClearLogoPair>,
+  cardPortraits: MutableMap<String, app.frame.launcher.ui.components.PortraitPair>,
 ) {
+  val context = LocalContext.current
+  val httpClient = remember(context) { app.frame.launcher.FrameAppGraph.get(context).httpClient }
   val tileLoadScope = rememberCoroutineScope()
   val tileSemaphore = remember { Semaphore(6) }
   val inFlightBackdropPaths = remember { mutableSetOf<String>() }
   val inFlightLogoPaths = remember { mutableSetOf<String>() }
+  val inFlightPortraitPaths = remember { mutableSetOf<String>() }
   DisposableEffect(open) {
     if (!open) {
       inFlightBackdropPaths.clear()
       inFlightLogoPaths.clear()
+      inFlightPortraitPaths.clear()
     }
     onDispose {
       inFlightBackdropPaths.clear()
       inFlightLogoPaths.clear()
+      inFlightPortraitPaths.clear()
     }
   }
   val tileWindow = if (open && results.isNotEmpty()) {
@@ -1301,11 +1341,30 @@ private fun SearchTileLoaderEffect(
   } else {
     emptyList()
   }
-  val tileWindowKey = tileWindow.joinToString("|") { "${it.backdropPath}:${it.logoPath.orEmpty()}" }
+  val tileWindowKey = tileWindow.joinToString("|") {
+    val imgPath = it.posterPath?.takeIf { p -> p.isNotBlank() } ?: it.backdropPath
+    "$imgPath:${it.logoPath.orEmpty()}:${it.ownImageUrl.orEmpty()}"
+  }
   LaunchedEffect(open, tileWindowKey) {
     if (!open || tileWindow.isEmpty()) return@LaunchedEffect
     tileWindow.forEach { item ->
-      val bPath = item.backdropPath
+      if (item.mediaType == "person") {
+        val pPath = item.ownImageUrl
+        if (!pPath.isNullOrBlank() && !cardPortraits.containsKey(pPath) && inFlightPortraitPaths.add(pPath)) {
+          tileLoadScope.launch {
+            try {
+              val loaded = tileSemaphore.withPermit {
+                app.frame.launcher.ui.components.loadPortraitPair(context.cacheDir, httpClient, pPath)
+              }
+              if (loaded != null) cardPortraits[pPath] = loaded
+            } finally {
+              inFlightPortraitPaths.remove(pPath)
+            }
+          }
+        }
+        return@forEach
+      }
+      val bPath = item.posterPath?.takeIf { it.isNotBlank() } ?: item.backdropPath
       if (bPath.isNotBlank() && !cardBackdrops.containsKey(bPath) && inFlightBackdropPaths.add(bPath)) {
         val memHit = backdropManager.peekSearchTileBackdrop(bPath)
         if (memHit != null) {
@@ -1507,7 +1566,7 @@ private fun SearchKeyboardSection(
       )
     }
 
-    SearchKeyboardRow(
+    SearchKeyboardGrid(
       keyboardTokens = keyboardTokens,
       zone = zone,
       keyIndex = keyIndex,
@@ -1527,7 +1586,7 @@ private fun SearchKeyboardSection(
 }
 
 @Composable
-private fun SearchKeyboardRow(
+private fun SearchKeyboardGrid(
   keyboardTokens: List<SearchKeyToken>,
   zone: SearchZone,
   keyIndex: Int,
@@ -1535,64 +1594,86 @@ private fun SearchKeyboardRow(
   focusedKeyBumpX: Float,
   reducedMotion: Boolean,
 ) {
-  Row(
+  val rows = remember(keyboardTokens) { keyboardTokens.groupBy { it.row }.toSortedMap() }
+  Column(
     modifier = Modifier
-      .padding(start = pxToDp(120f), end = pxToDp(120f), top = pxToDp(262f))
+      .padding(
+        start = pxToDp(SearchKeyboardRules.GRID_LEFT_PX),
+        top = pxToDp(SearchKeyboardRules.GRID_TOP_PX),
+      )
       .graphicsLayer { translationY = keyboardRowBumpY },
-    verticalAlignment = Alignment.CenterVertically,
+    verticalArrangement = Arrangement.spacedBy(pxToDp(SearchKeyboardRules.KEY_GAP_Y_PX)),
   ) {
-    var focusIdxCounter = 0
-    for (tok in keyboardTokens) {
-      if (tok.isSeparator) {
-        Box(
-          modifier = Modifier
-            .padding(horizontal = pxToDp(16f))
-            .width(pxToDp(1f))
-            .height(pxToDp(30f))
-            .background(FrameColors.Ink18),
-        )
-      } else {
-        val myIdx = focusIdxCounter++
-        val focused = zone == SearchZone.KEYBOARD && myIdx == keyIndex
-        val targetScale = when {
-          focused && tok.isSpace -> 1.1f
-          focused -> 1.3f
-          else -> 1f
-        }
-        val kScaleState = animateFloatAsState(
-          targetValue = targetScale,
-          animationSpec = tween(durationMillis = if (reducedMotion) 0 else 350, easing = FrameMotion.Spring),
-          label = "sKey_$myIdx",
-        )
-        Box(
-          modifier = Modifier
-            .then(
-              if (tok.isSpace) {
-                Modifier.height(pxToDp(62f)).padding(end = pxToDp(10f))
-              } else {
-                Modifier.size(width = pxToDp(38f), height = pxToDp(62f))
+    var flatIdx = 0
+    for (rowTokens in rows.values) {
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(pxToDp(SearchKeyboardRules.KEY_GAP_X_PX)),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        for (tok in rowTokens) {
+          val myIdx = flatIdx++
+          val focused = zone == SearchZone.KEYBOARD && myIdx == keyIndex
+          val targetScale = if (focused) 1.3f else 1f
+          val kScaleState = animateFloatAsState(
+            targetValue = targetScale,
+            animationSpec = tween(durationMillis = if (reducedMotion) 0 else 350, easing = FrameMotion.Spring),
+            label = "sKey_$myIdx",
+          )
+          val keyTint = if (focused) FrameColors.Ink else FrameColors.Ink45
+          Box(
+            modifier = Modifier
+              .size(
+                width = pxToDp(SearchKeyboardRules.KEY_WIDTH_PX),
+                height = pxToDp(SearchKeyboardRules.KEY_HEIGHT_PX),
+              )
+              .graphicsLayer {
+                val s = kScaleState.value
+                scaleX = s
+                scaleY = s
+                translationX = if (focused) focusedKeyBumpX else 0f
               },
+            contentAlignment = Alignment.Center,
+          ) {
+            Corners(
+              visible = focused,
+              size = CornerSize.S,
+              delayMs = 0,
+              modifier = Modifier.matchParentSize(),
             )
-            .graphicsLayer {
-              val s = kScaleState.value
-              scaleX = s
-              scaleY = s
-              translationX = if (focused) focusedKeyBumpX else 0f
-            },
-          contentAlignment = Alignment.Center,
-        ) {
-          Corners(
-            visible = focused,
-            size = CornerSize.S,
-            delayMs = 0,
-            modifier = Modifier.matchParentSize(),
-          )
-          Text(
-            text = tok.label,
-            style = if (tok.isSpace) FrameTypography.searchSpaceKey else FrameTypography.searchKey,
-            color = if (focused) FrameColors.Ink else FrameColors.Ink45,
-            modifier = if (tok.isSpace) Modifier.padding(horizontal = pxToDp(18f)) else Modifier,
-          )
+            when (tok.kind) {
+              SearchKeyKind.CHAR -> {
+                Text(
+                  text = tok.label,
+                  style = FrameTypography.searchKey,
+                  color = keyTint,
+                )
+              }
+              SearchKeyKind.SPACE -> {
+                VectorIcon(
+                  imageVector = FrameIcons.Spacebar,
+                  tint = keyTint,
+                  width = pxToDp(22f),
+                  height = pxToDp(22f),
+                )
+              }
+              SearchKeyKind.DELETE -> {
+                VectorIcon(
+                  imageVector = FrameIcons.Backspace,
+                  tint = keyTint,
+                  width = pxToDp(22f),
+                  height = pxToDp(22f),
+                )
+              }
+              SearchKeyKind.MIC -> {
+                VectorIcon(
+                  imageVector = FrameIcons.Mic,
+                  tint = keyTint,
+                  width = pxToDp(22f),
+                  height = pxToDp(22f),
+                )
+              }
+            }
+          }
         }
       }
     }
@@ -1607,7 +1688,11 @@ private fun SearchEmptyQueryState(
 ) {
   Column(
     modifier = Modifier
-      .padding(start = pxToDp(120f), top = pxToDp(400f))
+      .padding(
+        start = pxToDp(app.frame.launcher.domain.rules.SearchKeyboardRules.rightAreaLeftPx()),
+        top = pxToDp(app.frame.launcher.domain.rules.SearchKeyboardRules.GRID_TOP_PX),
+        end = pxToDp(120f),
+      )
       .widthIn(max = pxToDp(900f))
       .graphicsLayer { translationY = emptyBumpY },
   ) {
@@ -1631,13 +1716,16 @@ private fun SearchEmptyQueryState(
 private fun SearchResultsRail(
   results: List<MediaItem>,
   availCount: Int,
+  dividerIndex: Int,
   notInAppsById: Map<String, MediaItem>,
   inResults: Boolean,
+  keyboardVisible: Boolean,
   zone: SearchZone,
   resultIndex: Int,
   listState: LazyListState,
   cardBackdrops: Map<String, ImageBitmap>,
   cardLogos: Map<String, ClearLogoPair>,
+  cardPortraits: Map<String, app.frame.launcher.ui.components.PortraitPair>,
   backdropManager: BackdropManager,
   clearLogoManager: ClearLogoManager,
   railBumpY: Float,
@@ -1645,7 +1733,7 @@ private fun SearchResultsRail(
   reducedMotion: Boolean,
   modifier: Modifier = Modifier,
 ) {
-  val notAvailCount = results.size - availCount
+  val notAvailCount = results.count { it.id in notInAppsById }
   val slabelText = if (!inResults) {
     val leftPart = if (availCount > 0) {
       pluralStringResource(R.plurals.search_summary_in_apps, availCount, availCount)
@@ -1661,6 +1749,12 @@ private fun SearchResultsRail(
     null
   }
 
+  val railStartPx by animateFloatAsState(
+    targetValue = if (keyboardVisible) app.frame.launcher.domain.rules.SearchKeyboardRules.rightAreaLeftPx() else 120f,
+    animationSpec = tween(durationMillis = if (reducedMotion) 0 else 500, easing = FrameMotion.Ease),
+    label = "searchRailStart",
+  )
+
   Column(
     modifier = modifier
       .fillMaxWidth()
@@ -1672,7 +1766,7 @@ private fun SearchResultsRail(
         text = uppercaseUiText(slabelText),
         style = FrameTypography.appsCounter,
         color = FrameColors.Ink55,
-        modifier = Modifier.padding(start = pxToDp(120f), bottom = pxToDp(20f)),
+        modifier = Modifier.padding(start = pxToDp(railStartPx), bottom = pxToDp(20f)),
       )
     }
 
@@ -1680,8 +1774,13 @@ private fun SearchResultsRail(
       state = listState,
       modifier = Modifier
         .fillMaxWidth()
-        .height(pxToDp(226f)),
-      contentPadding = PaddingValues(horizontal = pxToDp(120f), vertical = pxToDp(14f)),
+        .height(pxToDp(314f)),
+      contentPadding = PaddingValues(
+        start = pxToDp(railStartPx),
+        end = pxToDp(120f),
+        top = pxToDp(16f),
+        bottom = pxToDp(16f),
+      ),
       horizontalArrangement = Arrangement.spacedBy(pxToDp(28f)),
       verticalAlignment = Alignment.Bottom,
     ) {
@@ -1690,28 +1789,42 @@ private fun SearchResultsRail(
           verticalAlignment = Alignment.Bottom,
           horizontalArrangement = Arrangement.spacedBy(pxToDp(28f)),
         ) {
-          if (idx == availCount && availCount > 0 && availCount < results.size) {
+          if (idx == dividerIndex && dividerIndex > 0 && dividerIndex < results.size) {
             Box(
               modifier = Modifier
-                .height(pxToDp(198f))
+                .height(pxToDp(app.frame.launcher.ui.components.PortraitCardTokens.HEIGHT_PX))
                 .padding(horizontal = pxToDp(8f)),
               contentAlignment = Alignment.Center,
             ) {
               Box(
                 modifier = Modifier
                   .width(pxToDp(1f))
-                  .height(pxToDp(120f))
+                  .height(pxToDp(168f))
                   .background(FrameColors.Ink20),
               )
             }
           }
+          val cardImgPath = cardItem.posterPath?.takeIf { it.isNotBlank() } ?: cardItem.backdropPath
           SearchResultCard(
             cardItem = cardItem,
             focused = zone == SearchZone.RESULTS && idx == resultIndex,
             notAvail = cardItem.id in notInAppsById,
-            cardBmp = cardBackdrops[cardItem.backdropPath]
-              ?: backdropManager.peekSearchTileBackdrop(cardItem.backdropPath),
-            cardLogoPair = cardItem.logoPath?.let { cardLogos[it] ?: clearLogoManager.getCached(it) },
+            cardBmp = if (cardItem.mediaType == "person") {
+              null
+            } else {
+              cardBackdrops[cardImgPath]
+                ?: backdropManager.peekSearchTileBackdrop(cardImgPath)
+            },
+            cardLogoPair = if (cardItem.mediaType == "person") {
+              null
+            } else {
+              cardItem.logoPath?.let { cardLogos[it] ?: clearLogoManager.getCached(it) }
+            },
+            cardPortrait = if (cardItem.mediaType == "person") {
+              cardItem.ownImageUrl?.let { cardPortraits[it] }
+            } else {
+              null
+            },
             focusedCardBumpX = focusedCardBumpX,
             reducedMotion = reducedMotion,
           )
@@ -1728,29 +1841,34 @@ private fun SearchResultCard(
   notAvail: Boolean,
   cardBmp: ImageBitmap?,
   cardLogoPair: ClearLogoPair?,
+  cardPortrait: app.frame.launcher.ui.components.PortraitPair?,
   focusedCardBumpX: Float,
   reducedMotion: Boolean,
 ) {
+  val isPerson = cardItem.mediaType == "person"
   val cardAlpha = when {
     focused && notAvail -> 0.80f
     focused -> 1.0f
     notAvail -> 0.32f
     else -> 0.60f
   }
+  val cardWidthPx = app.frame.launcher.ui.components.PortraitCardTokens.WIDTH_PX
+  val cardHeightPx = app.frame.launcher.ui.components.PortraitCardTokens.HEIGHT_PX
   val cScaleState = animateFloatAsState(
-    targetValue = if (focused) FocusScale.forCard(300f) else 1.0f,
+    targetValue = if (focused) FocusScale.forCard(cardWidthPx) else 1.0f,
     animationSpec = tween(durationMillis = if (reducedMotion) 0 else 450, easing = FrameMotion.Ease),
     label = "sCard_${cardItem.id}",
   )
+  val hasImage = if (isPerson) cardPortrait != null else cardBmp != null
   val imageAlphaState = animateFloatAsState(
-    targetValue = if (cardBmp != null) 1f else 0f,
+    targetValue = if (hasImage) 1f else 0f,
     animationSpec = tween(durationMillis = if (reducedMotion) 0 else FrameMotion.DEVELOP_FOCUS_MS, easing = FrameMotion.Develop),
     label = "sCardImg_${cardItem.id}",
   )
 
   Box(
     modifier = Modifier
-      .size(width = pxToDp(300f), height = pxToDp(169f))
+      .size(width = pxToDp(cardWidthPx), height = pxToDp(cardHeightPx))
       .graphicsLayer {
         val s = cScaleState.value
         scaleX = s
@@ -1761,7 +1879,50 @@ private fun SearchResultCard(
       }
       .background(FrameColors.Ink11),
   ) {
-    if (cardBmp != null) {
+    if (isPerson) {
+      if (cardPortrait != null) {
+        Image(
+          bitmap = if (focused) cardPortrait.color else cardPortrait.gray,
+          contentDescription = cardItem.title,
+          contentScale = ContentScale.Crop,
+          alignment = Alignment.TopCenter,
+          colorFilter = if (focused) null else FrameColors.GrayInkTint,
+          modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = imageAlphaState.value },
+        )
+      }
+      val roleText = if (cardItem.line.equals("Directing", ignoreCase = true)) {
+        stringResource(R.string.cast_role_director)
+      } else {
+        stringResource(R.string.search_person_role_actor)
+      }
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .align(Alignment.BottomCenter)
+          .background(
+            Brush.verticalGradient(
+              colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f)),
+            ),
+          )
+          .padding(start = pxToDp(14f), end = pxToDp(14f), top = pxToDp(28f), bottom = pxToDp(10f)),
+      ) {
+        Text(
+          text = uppercaseUiText(cardItem.title),
+          style = FrameTypography.searchCardTitle,
+          color = FrameColors.Ink,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+          text = uppercaseUiText(roleText),
+          style = FrameTypography.appsCounter,
+          color = FrameColors.Ink60,
+          maxLines = 1,
+        )
+      }
+    } else if (cardBmp != null) {
       Image(
         bitmap = cardBmp,
         contentDescription = cardItem.title,
@@ -1772,7 +1933,7 @@ private fun SearchResultCard(
           .graphicsLayer { alpha = imageAlphaState.value },
       )
     }
-    if (cardLogoPair != null) {
+    if (!isPerson && cardLogoPair != null) {
       Box(
         modifier = Modifier
           .fillMaxWidth()
@@ -1784,8 +1945,8 @@ private fun SearchResultCard(
             ),
           ),
       )
-      val maxLogoW = 300f * 0.70f
-      val maxLogoH = 56f
+      val maxLogoW = cardWidthPx * 0.72f
+      val maxLogoH = 44f
       val natW = cardLogoPair.widthPx.toFloat().coerceAtLeast(1f)
       val natH = cardLogoPair.heightPx.toFloat().coerceAtLeast(1f)
       val logoScale = minOf(maxLogoW / natW, maxLogoH / natH)
@@ -1797,10 +1958,10 @@ private fun SearchResultCard(
         colorFilter = if (notAvail) FrameColors.GrayInkTint else null,
         modifier = Modifier
           .align(Alignment.BottomStart)
-          .padding(start = pxToDp(16f), bottom = pxToDp(16f))
+          .padding(start = pxToDp(12f), bottom = pxToDp(12f))
           .size(width = pxToDp(natW * logoScale), height = pxToDp(natH * logoScale)),
       )
-    } else {
+    } else if (!isPerson) {
       Box(
         modifier = Modifier
           .fillMaxWidth()
@@ -1825,7 +1986,7 @@ private fun SearchResultCard(
     Corners(
       visible = focused,
       size = CornerSize.M,
-      outsetHorizontal = pxToDp(9f),
+      outsetHorizontal = pxToDp(app.frame.launcher.ui.components.PortraitCardTokens.CORNER_OUTSET_PX),
       delayMs = 0,
       modifier = Modifier.matchParentSize(),
     )
@@ -1874,6 +2035,11 @@ private fun buildSearchHintItems(
       keyBackCap to keyDeleteLabel,
       keyMicCap to keyVoiceLabel,
     )
+    focusedResult != null && focusedResult.mediaType == "person" -> listOf(
+      "← →" to keySelectLabel,
+      keyOkCap to stringResource(R.string.hint_open),
+      "↑" to keyKeyboardLabel,
+    )
     focusedResult != null && focusedResult.id !in notInAppsById -> buildList {
       add("← →" to keySelectLabel)
       add(keyOkCap to stringResource(R.string.hint_play))
@@ -1902,116 +2068,176 @@ private fun SearchResultInfoBlock(
   densityScale: Float,
   modifier: Modifier = Modifier,
 ) {
-  Column(modifier = modifier, horizontalAlignment = Alignment.Start) {
-    Text(text = eyebrow, style = FrameTypography.edge, color = FrameColors.Ink60)
-    Spacer(modifier = Modifier.height(pxToDp(24f)))
-
-    if (!item.logoPath.isNullOrBlank() && clearLogoPair != null) {
-      val natW = clearLogoPair.widthPx.toFloat().coerceAtLeast(1f)
-      val natH = clearLogoPair.heightPx.toFloat().coerceAtLeast(1f)
-      val scale = minOf(1f, 520f / natW, 130f / natH)
-      Image(
-        bitmap = clearLogoPair.color,
-        contentDescription = item.title,
-        contentScale = ContentScale.Fit,
-        modifier = Modifier.size(width = pxToDp(natW * scale), height = pxToDp(natH * scale)),
-      )
+  val reducedMotion = rememberReducedMotion()
+  val entryAlpha = remember(item.id) { Animatable(if (reducedMotion) 1f else 0f) }
+  val entryOffsetX = remember(item.id) { Animatable(if (reducedMotion) 0f else 18f * densityScale) }
+  LaunchedEffect(item.id, reducedMotion) {
+    if (reducedMotion) {
+      entryAlpha.snapTo(1f)
+      entryOffsetX.snapTo(0f)
     } else {
-      Text(
-        text = uppercaseMediaTitle(item.title, item.titleLanguageTag, item.englishTitle, LocalUiLanguage.current),
-        style = FrameTypography.logoTxt(titleFitPx(item.title).coerceAtMost(72f)),
-        color = FrameColors.Ink,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-      )
-    }
-
-    Spacer(modifier = Modifier.height(pxToDp(22f)))
-    val searchContext = LocalContext.current
-    val resources = searchContext.resources
-    val genreTable = remember(searchContext) { GenreTable.fromContext(searchContext) }
-    val uiLanguage = LocalUiLanguage.current
-    val normKind = LiveDataRules.normalizeKind(item.kind)
-    if (inYourApps) {
-      val runtimeScale = runtimeTypeScaleMultiplier
-      val runtimeSub12 = runtimeSub12ScaleMultiplier
-      val resolvedGenre = remember(item.id, item.genreIds, item.genre, uiLanguage, genreTable) {
-        genreTable.resolveForItem(item, uiLanguage)
+      coroutineScope {
+        launch { entryAlpha.animateTo(1f, tween(250, easing = FrameMotion.Ease)) }
+        launch { entryOffsetX.animateTo(0f, tween(700, easing = FrameMotion.Ease)) }
       }
-      val fitted = remember(item.id, resolvedGenre, densityScale, runtimeScale, runtimeSub12, uiLanguage) {
-        MetaLineFitter.fit(
-          kind = ButtonWidthMeasurer.kindLabelFor(resources, item.kind),
-          yearOrChannel = item.year,
-          rawGenre = resolvedGenre,
-          dur = ButtonWidthMeasurer.durationLabelFor(resources, item),
-          uiLanguageTag = uiLanguage,
-          textMeasurer = textMeasurer,
-          densityScale = densityScale,
+    }
+  }
+
+  val isPerson = item.mediaType == "person"
+  val hasTrailer = !item.trailerKey.isNullOrBlank()
+  val showHoldBadge = app.frame.launcher.domain.rules.SearchRules.shouldShowButtonHoldHint(searchOpen = true)
+
+  Box(
+    modifier = modifier.graphicsLayer {
+      alpha = entryAlpha.value
+      translationX = entryOffsetX.value
+      compositingStrategy = CompositingStrategy.ModulateAlpha
+    },
+  ) {
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(bottom = pxToDp(50f)),
+      horizontalAlignment = Alignment.Start,
+    ) {
+      Text(text = eyebrow, style = FrameTypography.edge, color = FrameColors.Ink60)
+      Spacer(modifier = Modifier.height(pxToDp(24f)))
+
+      if (isPerson) {
+        Text(
+          text = uppercaseUiText(item.title),
+          style = FrameTypography.logoTxt(titleFitPx(item.title)),
+          color = FrameColors.Ink,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
         )
-      }
-      MetaRowRaw(fitted.leading, fitted.genreText, fitted.trailing, item.live, fitted.needsEllipsisOnSingleGenre)
-    } else {
-      MetaRowRaw(
-        listOf(uppercaseUiText(ButtonWidthMeasurer.kindLabelFor(resources, item.kind))),
-        null,
-        null,
-        false,
-        false,
-      )
-    }
-
-    Spacer(modifier = Modifier.height(pxToDp(14f)))
-    Text(
-      text = item.line,
-      style = FrameTypography.line,
-      color = FrameColors.Ink86,
-      maxLines = 2,
-      overflow = TextOverflow.Ellipsis,
-      modifier = Modifier.widthIn(max = pxToDp(740f)),
-    )
-
-    val hasTrailer = !item.trailerKey.isNullOrBlank()
-    if (inYourApps || hasTrailer) {
-      Spacer(modifier = Modifier.height(pxToDp(28f)))
-      val primaryInstalled = providers.firstOrNull()?.installed ?: true
-      Row(
-        modifier = Modifier.wrapContentWidth(align = Alignment.Start, unbounded = true),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
+        Spacer(modifier = Modifier.height(pxToDp(28f)))
         ActionButton(
           icon = FrameIcons.Play,
-          label = if (inYourApps) {
-            ButtonWidthMeasurer.actionLabelFor(resources, item, installedPrimaryApp = primaryInstalled)
-          } else {
-            stringResource(R.string.action_watch_trailer)
-          },
-          subLabel = if (inYourApps) ButtonWidthMeasurer.actionSubFor(resources, item) else "YouTube",
-          progress = if (inYourApps) item.progress else null,
+          label = stringResource(R.string.search_person_view_titles),
+          subLabel = "",
+          progress = null,
           minWidthDp = lockedButtonWidthDp,
           focused = true,
           showCorners = true,
           cornerReplayKey = item.id,
         )
-        if (inYourApps && providers.isNotEmpty()) {
-          Spacer(modifier = Modifier.width(pxToDp(56f)))
-          ProviderLogoRow(
-            itemKey = "s_${item.id}",
-            providers = providers,
-            logoProfiles = logoProfiles,
-            grayscaleLocked = false,
-            startColored = true,
+        return@Column
+      }
+
+      when {
+        !item.logoPath.isNullOrBlank() && clearLogoPair != null -> {
+          val natW = clearLogoPair.widthPx.toFloat().coerceAtLeast(1f)
+          val natH = clearLogoPair.heightPx.toFloat().coerceAtLeast(1f)
+          val scale = minOf(1f, 520f / natW, 130f / natH)
+          Image(
+            bitmap = clearLogoPair.color,
+            contentDescription = item.title,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(width = pxToDp(natW * scale), height = pxToDp(natH * scale)),
           )
+        }
+        !item.logoPath.isNullOrBlank() -> {
+          Spacer(modifier = Modifier.height(pxToDp(120f)))
+        }
+        else -> {
+          Text(
+            text = uppercaseMediaTitle(item.title, item.titleLanguageTag, item.englishTitle, LocalUiLanguage.current),
+            style = FrameTypography.logoTxt(titleFitPx(item.title)),
+            color = FrameColors.Ink,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+      }
+
+      Spacer(modifier = Modifier.height(pxToDp(22f)))
+      val searchContext = LocalContext.current
+      val resources = searchContext.resources
+      val genreTable = remember(searchContext) { GenreTable.fromContext(searchContext) }
+      val uiLanguage = LocalUiLanguage.current
+      if (inYourApps) {
+        val runtimeScale = runtimeTypeScaleMultiplier
+        val runtimeSub12 = runtimeSub12ScaleMultiplier
+        val resolvedGenre = remember(item.id, item.genreIds, item.genre, uiLanguage, genreTable) {
+          genreTable.resolveForItem(item, uiLanguage)
+        }
+        val fitted = remember(item.id, resolvedGenre, densityScale, runtimeScale, runtimeSub12, uiLanguage) {
+          MetaLineFitter.fit(
+            kind = ButtonWidthMeasurer.kindLabelFor(resources, item.kind),
+            yearOrChannel = item.year,
+            rawGenre = resolvedGenre,
+            dur = ButtonWidthMeasurer.durationLabelFor(resources, item),
+            uiLanguageTag = uiLanguage,
+            textMeasurer = textMeasurer,
+            densityScale = densityScale,
+          )
+        }
+        MetaRowRaw(fitted.leading, fitted.genreText, fitted.trailing, item.live, fitted.needsEllipsisOnSingleGenre)
+      } else {
+        MetaRowRaw(
+          listOf(uppercaseUiText(ButtonWidthMeasurer.kindLabelFor(resources, item.kind))),
+          null,
+          null,
+          false,
+          false,
+        )
+      }
+
+      Spacer(modifier = Modifier.height(pxToDp(14f)))
+      Text(
+        text = item.line,
+        style = FrameTypography.line,
+        color = FrameColors.Ink86,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.widthIn(max = pxToDp(740f)),
+      )
+
+      if (inYourApps || hasTrailer) {
+        Spacer(modifier = Modifier.height(pxToDp(28f)))
+        val primaryInstalled = providers.firstOrNull()?.installed ?: true
+        Row(
+          modifier = Modifier.wrapContentWidth(align = Alignment.Start, unbounded = true),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          ActionButton(
+            icon = FrameIcons.Play,
+            label = if (inYourApps) {
+              ButtonWidthMeasurer.actionLabelFor(resources, item, installedPrimaryApp = primaryInstalled)
+            } else {
+              stringResource(R.string.action_watch_trailer)
+            },
+            subLabel = if (inYourApps) ButtonWidthMeasurer.actionSubFor(resources, item) else "",
+            progress = if (inYourApps) item.progress else null,
+            minWidthDp = lockedButtonWidthDp,
+            focused = true,
+            showCorners = true,
+            cornerReplayKey = item.id,
+          )
+          if (providers.isNotEmpty()) {
+            Spacer(modifier = Modifier.width(pxToDp(56f)))
+            ProviderLogoRow(
+              itemKey = "s_${item.id}",
+              providers = providers,
+              logoProfiles = logoProfiles,
+              grayscaleLocked = false,
+              startColored = true,
+            )
+          }
         }
       }
     }
 
-    if (inYourApps && hasTrailer && (normKind == LiveDataRules.KIND_MOVIE || normKind == LiveDataRules.KIND_SERIES)) {
-      Spacer(modifier = Modifier.height(pxToDp(12f)))
+    if (showHoldBadge) {
       OptionsLabel(
         itemKey = "s_${item.id}",
         keyLabel = stringResource(R.string.key_ok),
         actionLabel = stringResource(R.string.trailer_badge_hold),
         holdActive = holdActive,
+        modifier = Modifier
+          .align(Alignment.BottomStart)
+          .padding(bottom = pxToDp(5f)),
       )
     }
   }
